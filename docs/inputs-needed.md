@@ -23,7 +23,7 @@ Nothing needed. ✅
 ## Task 4 — WhatsApp webhook intake + tenant config
 - [x] Bot number `+1 555-749-4425` (Meta test number) — Phone Number ID `1414838555047142`, WABA `2294321858083581` (verified via Graph API).
 - [x] `META_APP_SECRET`, `META_VERIFY_TOKEN` — in `.env`.
-- [ ] Tell me when the real number replaces the test number (only the config IDs change).
+- [x] Real number live (2026-12-03): +91 90350 18438 "Organic Nutri Farm", Phone Number ID `1492613787265742`, WABA `2269623510570627`.
 
 ## Task 6 — Sending messages + message texts
 - [x] `NUTRIFARM_WA_TOKEN` — in `.env`, verified.

@@ -26,7 +26,7 @@ describe('registry', () => {
   });
   it('nutrifarm config registers cleanly', () => {
     registerTenants([nutrifarm]);
-    expect(tenantByPhoneNumberId('1414838555047142')?.id).toBe('nutrifarm');
+    expect(tenantByPhoneNumberId(nutrifarm.waPhoneNumberId)?.id).toBe('nutrifarm');
   });
 });
 

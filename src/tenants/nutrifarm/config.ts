@@ -4,18 +4,18 @@ import { nutrifarmCopy } from './copy.js';
 export const nutrifarm: TenantConfig = {
   id: 'nutrifarm',
   name: 'NutriFarm Eggs',
-  // Dev/testing may point the bot at Meta's test number via .env; production uses the defaults.
-  waPhoneNumberId: process.env.NUTRIFARM_WA_PHONE_NUMBER_ID || '1414838555047142',
-  wabaId: process.env.NUTRIFARM_WABA_ID || '2294321858083581',
+  // Defaults: +91 90350 18438 "Organic Nutri Farm" (WABA "Organic Nutri Farm MA", app Operon), live since 2026-12-03.
+  // .env may override them, e.g. to point dev at Meta's test number.
+  waPhoneNumberId: process.env.NUTRIFARM_WA_PHONE_NUMBER_ID || '1492613787265742',
+  wabaId: process.env.NUTRIFARM_WABA_ID || '2269623510570627',
   waTokenEnv: 'NUTRIFARM_WA_TOKEN',
   cashfree: { appIdEnv: 'NUTRIFARM_CF_APP_ID', secretEnv: 'NUTRIFARM_CF_SECRET' },
-  // Flows belong to a WABA, so each number's ids come from .env (+91 number since 2026-11-19).
-  // Fallback order_v1 is the old +1 555 WABA's draft (publish blocked by Meta, 139000/4233020).
-  // *_DRAFT=1 sends a Flow in draft mode until it is published.
+  // Flows belong to a WABA; defaults are the published order_v1 / subscribe_v1 on the WABA above.
+  // *_DRAFT=1 sends a Flow in draft mode (only for testing an unpublished Flow).
   flows: {
-    orderFlowId: process.env.NUTRIFARM_ORDER_FLOW_ID || '1140197861942511',
+    orderFlowId: process.env.NUTRIFARM_ORDER_FLOW_ID || '1993213228323921',
     orderFlowDraft: process.env.NUTRIFARM_ORDER_FLOW_DRAFT === '1',
-    subscribeFlowId: process.env.NUTRIFARM_SUBSCRIBE_FLOW_ID || '',
+    subscribeFlowId: process.env.NUTRIFARM_SUBSCRIBE_FLOW_ID || '2182062795781558',
     subscribeFlowDraft: process.env.NUTRIFARM_SUBSCRIBE_FLOW_DRAFT === '1',
   },
   orderCodePrefix: 'NF',

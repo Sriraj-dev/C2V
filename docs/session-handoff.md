@@ -1,7 +1,7 @@
 # C2V — Session Handoff (for Claude)
 
 > Purpose: if the working Claude session is lost, a new Claude session reads this file first and can
-> resume the project without re-asking settled questions. Last updated: **2026-11-19**.
+> resume the project without re-asking settled questions. Last updated: **2026-12-03**.
 > Keep it current: update the "Current state" and "Next steps" sections whenever a task finishes.
 
 ## 1. What the project is
@@ -99,22 +99,19 @@
 
 ## 6. External accounts and IDs (no secrets)
 
-- Meta app **"C2V"** receives WhatsApp webhooks for this product. The user's other product (**OMS**) uses a
-  separate Meta app, so changing C2V's webhook never affects OMS.
-- Bot number **+1 555-749-4425**: phone_number_id 1414838555047142, WABA 2294321858083581 (Organic Nutri Farm
-  Messaging Account; account review APPROVED, business verified). As of 2026-11-19: WABA health AVAILABLE, quality
-  GREEN, display name "Organic Nutri Farm" `AVAILABLE_WITHOUT_REVIEW`. **Will be replaced by a real number** (new
-  SIM) the user adds.
-- Meta test number +1 555-189-6159: phone_number_id 1444268992103737, WABA 1170580189253457
-  (`scripts/lib/meta-test-number.ts`). Free-form sends need the 24 h window. WABA health **BLOCKED 141006**
-  (no payment method) as of 2026-11-19 → templates/Flows can't be sent from it; the user will add a card.
-- Flows: `order_v1` 1140197861942511 (DRAFT, bot WABA; health AVAILABLE on 2026-11-19), `order_v1_test`
-  1145033461233367 and `subscribe_v1` 1528224862464264 (DRAFT, test WABA). Earlier publishing of `order_v1` failed
-  with `139000/4233020 "Integrity requirements not met"`; not retried (user: after the new number).
-- Subscription templates `subscription_upcoming_charge` / `subscription_charge_failed` (en, UTILITY) exist on
-  **both** WABAs, **PENDING** review as of 2026-11-19.
-- Templates on WABA 2294321858083581: `order_delivered` (id 1473962084845503, lang `en`, UTILITY,
-  "Your order {{1}} has been delivered. Thank you for ordering from Organic Nutri Farm! 🥚") — APPROVED; `out_for_delivery_template` (APPROVED, en_US, not used yet — backlog #17).
+- **Bot number (final, 2026-12-03): +91 90350 18438**, display name **"Organic Nutri Farm" APPROVED**, TIER_2K.
+  phone_number_id 1492613787265742, WABA "Organic Nutri Farm MA" 2269623510570627, business portfolio 1062695792731091
+  (verified as Organic Nutri Farm), Meta app **"Operon"** 1125156693840734. These are the defaults in
+  `src/tenants/nutrifarm/config.ts` and the plain keys in `.env.dev` / `.env.prod`.
+- Operon's app-level WhatsApp webhook points at the dev ngrok URL; change it to the Cloud Run URL at deploy.
+- Meta app **"C2V"** serves the user's other product (**OMS**, live on Railway): never change its webhook.
+- Flows on the bot WABA, both PUBLISHED: `order_v1` 1993213228323921, `subscribe_v1` 2182062795781558.
+- Templates on the bot WABA (submitted 2026-12-03, PENDING): `subscription_upcoming_charge`,
+  `subscription_charge_failed`, `order_delivered` (en, UTILITY), `out_for_delivery_template` (en_US, not used yet —
+  backlog #17).
+- Retired numbers (don't use): +91 91877 95415 (name stuck AVAILABLE_WITHOUT_REVIEW, Flows blocked 139000),
+  +1 555-749-4425, +1 555-869-4373, +1 555-847-7414 ("CV2"). If the approved name doesn't show in WhatsApp, re-register
+  the number (POST /register with the two-step PIN; must happen within 14 days of approval).
 - Cashfree: client's account; **sandbox** keys in `.env.dev` and (for now) `.env.prod`. Production keys at go-live.
 - Supabase project (Mumbai) — one DB for now.
 - Seed: support phone 918310901383; delivery partner Ravi 919398651343; products White Eggs 6/12/30 pack
