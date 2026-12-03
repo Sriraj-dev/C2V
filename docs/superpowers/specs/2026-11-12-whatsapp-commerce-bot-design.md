@@ -118,6 +118,7 @@ delivery/read ticks, multi-language, catalog, Flow data endpoint.
 19. Staff logins: several vendor users per tenant with roles (the `vendor_users` table already allows several; the `pnpm vendors` CLI and dashboard assume one).
 20. Deactivating a delivery partner does not unassign their open orders; the vendor must reassign them (the partner list shows `openOrderCount`). Consider blocking deactivation or auto-unassigning.
 21. `order_confirmed` utility template sent when a subscription charge succeeds and its order is created (today subscription orders send nothing). Decided 2026-11-18.
+22. **Message formatting pass — do before the client demo/handover (user, 2026-12-01).** Most customer-facing messages read as one dense paragraph (e.g. the Subscribe intro). Rework `src/tenants/nutrifarm/copy.ts`: short lines, blank lines between blocks, *bold* for key facts (order code, total, dates, frequency), consistent emoji; also align the brand name in the welcome text ("NutriFarm Eggs" → "Organic Nutri Farm"). My Orders was already reformatted.
 
 ## 10. Subscriptions (decisions 2026-11-18; supersedes earlier subscription lines)
 
