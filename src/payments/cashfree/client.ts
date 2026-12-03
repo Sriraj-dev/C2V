@@ -73,6 +73,19 @@ export function toIstIso(d: Date): string {
   return new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 19) + '+05:30';
 }
 
+/**
+ * Cashfree rejects customer_name unless it looks like a person name ("Sriraj😉" -> customer_name_invalid).
+ * Keeps letters (any script), spaces and . ' - ; drops emoji, digits and symbols; caps at 100 chars.
+ */
+export function cashfreeCustomerName(raw: string | null | undefined): string {
+  return (raw ?? '')
+    .replace(/[^\p{L}\p{M} .'-]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100)
+    .trim();
+}
+
 export class CashfreeProvider implements PaymentProvider {
   constructor(
     private readonly env: Pick<Env, 'CASHFREE_ENV'>,
@@ -81,7 +94,7 @@ export class CashfreeProvider implements PaymentProvider {
 
   async createPaymentLink(t: TenantConfig, i: CreatePaymentLinkInput): Promise<{ linkId: string; url: string }> {
     const customer_details: Record<string, string> = { customer_phone: normalizeIndianPhone(i.customerPhone) };
-    const name = (i.customerName ?? '').trim().slice(0, 100).trim();
+    const name = cashfreeCustomerName(i.customerName);
     if (name) customer_details.customer_name = name;
     const body = {
       link_id: i.linkId,
@@ -159,7 +172,7 @@ export class CashfreeProvider implements PaymentProvider {
       customer_email: i.customer.email,
       customer_phone: normalizeIndianPhone(i.customer.phone),
     };
-    const name = i.customer.name.trim().slice(0, 100).trim();
+    const name = cashfreeCustomerName(i.customer.name);
     if (name) customer_details.customer_name = name;
     const body = {
       subscription_id: i.subscriptionId,

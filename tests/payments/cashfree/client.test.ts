@@ -156,6 +156,17 @@ describe('createPaymentLink', () => {
     await new CashfreeProvider({ CASHFREE_ENV: 'sandbox' }, b.impl).createPaymentLink(tenant, { ...input, customerName: '   ' });
     expect(b.calls[0]!.body.customer_details).not.toHaveProperty('customer_name');
   });
+  it('strips emoji and symbols from customer_name (Cashfree rejects non-person names)', async () => {
+    const a = mockFetch(json({ link_url: 'u' }));
+    await new CashfreeProvider({ CASHFREE_ENV: 'sandbox' }, a.impl).createPaymentLink(tenant, { ...input, customerName: 'Sriraj😉' });
+    expect(a.calls[0]!.body.customer_details.customer_name).toBe('Sriraj');
+    const b = mockFetch(json({ link_url: 'u' }));
+    await new CashfreeProvider({ CASHFREE_ENV: 'sandbox' }, b.impl).createPaymentLink(tenant, { ...input, customerName: "✨ Asha  D'Souza-Rao Jr. 🌸 #1" });
+    expect(b.calls[0]!.body.customer_details.customer_name).toBe("Asha D'Souza-Rao Jr.");
+    const c = mockFetch(json({ link_url: 'u' }));
+    await new CashfreeProvider({ CASHFREE_ENV: 'sandbox' }, c.impl).createPaymentLink(tenant, { ...input, customerName: '🙏🙏' });
+    expect(c.calls[0]!.body.customer_details).not.toHaveProperty('customer_name');
+  });
   it('truncates and masks Cashfree messages in errors', async () => {
     const { impl } = mockFetch(json({ code: 'customer_phone_invalid', message: 'bad phone 9876543210 ' + 'z'.repeat(400) }, 400));
     const err = await new CashfreeProvider({ CASHFREE_ENV: 'sandbox' }, impl).createPaymentLink(tenant, input).catch((e) => e);
