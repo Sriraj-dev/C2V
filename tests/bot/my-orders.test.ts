@@ -97,8 +97,8 @@ describe('sendMyOrders', () => {
     }
     await sendMyOrders(deps, tenant, c);
     expect(wa.sent).toHaveLength(1);
-    expect(text()).toContain('*Subscriptions*');
-    expect(text()).toContain('₹190 every Wednesday (next: Wed, 7 Jan)');
+    expect(text()).toContain('*Your subscriptions*');
+    expect(text()).toContain('*₹190* every Wednesday\nNext delivery: Wed, 7 Jan');
     expect(text()).not.toContain('Friday');
   });
 
@@ -112,8 +112,8 @@ describe('sendMyOrders', () => {
     const t = text();
     expect(t).not.toContain('TS-EXP');
     expect(t).not.toContain('TS-FAIL');
-    expect(t).toMatch(/TS-CANC.*Cancelled/);
-    expect(t).toMatch(/TS-DELI.*Delivered/);
+    expect(t).toMatch(/TS-CANC.*\nStatus: Cancelled/);
+    expect(t).toMatch(/TS-DELI.*\nStatus: Delivered/);
   });
 
   it('hides other customers and tenants subscriptions; only-subscription sends one message', async () => {
@@ -143,7 +143,7 @@ describe('sendMyOrders', () => {
       pincode: '560035', deliveryWeekday: 1, perDeliveryTotalPaise: 0,
     });
     await sendMyOrders(deps, tenant, c);
-    expect(text()).toContain('(next: pending)');
+    expect(text()).toContain('Next delivery: pending');
   });
 
   it('biweekly subscription shows its schedule and next date', async () => {
@@ -155,7 +155,7 @@ describe('sendMyOrders', () => {
     }).returning();
     await db.insert(subscriptionItems).values({ subscriptionId: s!.id, productId: p.id, quantity: 1 });
     await sendMyOrders(deps, tenant, c);
-    expect(text()).toContain('every 2 weeks on Wednesday (next: Wed, 2 Dec)');
+    expect(text()).toContain('every 2 weeks on Wednesday\nNext delivery: Wed, 2 Dec');
   });
 
   it('an upcoming subscription order shows Upcoming · payment tomorrow, without the pay-link note', async () => {
@@ -166,7 +166,8 @@ describe('sendMyOrders', () => {
       address: { name: 'A', line1: 'x', pincode: '560035' } as any, pincode: '560035', subtotalPaise: 9000, deliveryFeePaise: 0, totalPaise: 9000,
     });
     await sendMyOrders(deps, tenant, c);
-    expect(text()).toContain('NF-UP1 — Upcoming · payment tomorrow — Wed, 25 Nov');
+    expect(text()).toContain('*NF-UP1* · ₹');
+    expect(text()).toContain('Status: Upcoming · payment tomorrow\nDelivery: Wed, 25 Nov');
     expect(text()).not.toContain(tenant.copy.pendingPaymentNote());
   });
 

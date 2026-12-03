@@ -52,14 +52,17 @@ export const nutrifarmCopy: TenantCopy = {
     `Your payment for this delivery is already being processed. To cancel it, ${contactUs(o.supportPhone)}.`,
   myOrders: (rows, subs) => {
     if (rows.length === 0 && subs.length === 0) return 'No orders yet. Tap *Order Eggs* in the menu below to place your first order.';
+    // One small block per order/subscription, blank line between, so it reads well on a phone.
     const parts: string[] = [];
     if (rows.length)
       parts.push(
-        `*Recent orders*\n${rows.map((r) => `• ${r.orderCode} — ${r.status} — ${r.deliveryDate} — ${r.total}`).join('\n')}`,
+        ['*Your recent orders* 🧾', ...rows.map((r) => `📦 *${r.orderCode}* · ${r.total}\nStatus: ${r.status}\nDelivery: ${r.deliveryDate}`)].join(
+          '\n\n',
+        ),
       );
     if (subs.length)
       parts.push(
-        `*Subscriptions*\n${subs.map((s) => `• ${s.perDelivery} ${s.frequency} (next: ${s.nextDelivery})`).join('\n')}`,
+        ['*Your subscriptions* 🔁', ...subs.map((s) => `🥚 *${s.perDelivery}* ${s.frequency}\nNext delivery: ${s.nextDelivery}`)].join('\n\n'),
       );
     return parts.join('\n\n');
   },

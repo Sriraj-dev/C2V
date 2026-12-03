@@ -75,7 +75,7 @@ describe('subscription copy', () => {
   });
   it('my orders lists subscriptions with the frequency', () => {
     expect(c.myOrders([], [{ perDelivery: '₹258', frequency: 'every 2 weeks on Wednesday', nextDelivery: 'Wed, 2 Dec' }])).toContain(
-      '• ₹258 every 2 weeks on Wednesday (next: Wed, 2 Dec)',
+      '🥚 *₹258* every 2 weeks on Wednesday\nNext delivery: Wed, 2 Dec',
     );
   });
 });
