@@ -111,7 +111,7 @@ All commands assume `gcloud config set project <PROJECT_ID>`.
 3. Test it once by hand: `gcloud scheduler jobs run subscription-charges --location asia-south1`, then check the logs for `subscription charge run done`.
 4. Rotating `JOBS_SECRET`: add the new secret version, redeploy, then `gcloud scheduler jobs update http subscription-charges --location asia-south1 --update-headers x-jobs-secret=<new value>`.
 
-How a cycle goes: on D-2 the job creates the order (`payment_pending`) and raises the charge for D-1; each Cashfree call is tried up to 3 times. If it still fails, nothing is left behind and the next day's run tries again (charging on D). A delivery whose date is today is skipped, never charged. A mandate approved after 09:00 whose first delivery is two days away is charged at approval. Collection on D-1 confirms the order and sends `subscription_order_confirmed`; a failure marks it `payment_failed` and sends `subscription_charge_failed`.
+How a cycle goes (spec §11): the run first settles subscriptions whose current cycle has ended (out for delivery / delivered / no delivery / 3 days past deliver-by), then for every active subscription with `next_order_date` ≤ today it creates the order (`payment_pending`, deliver by tomorrow + max days), raises the charge for tomorrow and sends `subscription_upcoming_charge`; each Cashfree call is tried up to 3 times. If it still fails, nothing is left behind and the next run tries again. The first order is created at AutoPay approval (no upcoming message). Collection confirms the order and sends `subscription_order_confirmed`; a failure marks it `payment_failed`, sets the next order date and sends `subscription_charge_failed`.
 
 ## 7. Smoke test
 
@@ -130,8 +130,8 @@ Do this after the first deploy and after switching to production keys. Use a rea
    The customer receives the `order_delivered` template.
 6. Refund a test order: `ENV=prod pnpm orders nutrifarm <ORDER_CODE> refund`.
 7. Subscriptions (sandbox keys first): tap Subscribe, submit the form, tap **Set up AutoPay**, approve (sandbox: UPI ID `testsuccess@gocash`, then Simulate Success). The "Your subscription is active" message arrives.
-8. Run the charge job for a date two days before the first delivery: `ENV=prod pnpm jobs:run --now <D-2>T09:00:00+05:30` (Cashfree needs the charge date after the real today). The upcoming order appears as payment pending and the upcoming message with **Skip this delivery** arrives. Tap Skip: "Done. We won't charge or deliver on …", order cancelled.
-9. Let a later cycle collect: the order turns `confirmed` on D-1. Cancel the test subscription: `ENV=prod pnpm orders nutrifarm sub <subscriptionId> cancel`.
+8. At approval the first order appears as payment pending (charged tomorrow). Let it collect: the order turns `confirmed` and the payment-received message arrives. Mark it out for delivery: the subscription's next order date is set (`pnpm orders nutrifarm sub …` / dashboard).
+9. Run the charge job on that next order date: `ENV=prod pnpm jobs:run`. The upcoming message with **Skip this delivery** arrives. Tap Skip: "Done, this delivery is skipped…", order cancelled. Cancel the test subscription: `ENV=prod pnpm orders nutrifarm sub <subscriptionId> cancel`.
 
 ## 8. Operations
 

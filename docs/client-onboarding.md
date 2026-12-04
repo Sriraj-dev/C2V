@@ -16,7 +16,7 @@ and Cashfree (KYC / production activation).
 - Order code prefix, 2–3 letters (e.g. `GM` → `GM-7K3QX9`). Must differ from other tenants for clarity.
 - Support phone (for the Help button), delivery fee, minimum order, welcome image URL (optional, public https).
 - Products (max **8 active**: the order form has 8 slots): name, price, display order, SKU.
-- Delivery areas: pincodes and each pincode's delivery weekday. A short "we deliver to …" sentence.
+- Delivery areas: pincodes. Delivery window (e.g. "within 3–4 days") for the Settings. A short "we deliver to …" sentence.
 - Delivery partners: name and phone.
 - Message wording and tone (welcome, menu descriptions, confirmations). English only today.
 - Whether they want **subscriptions** (regular deliveries by UPI AutoPay). If yes, the subscription message

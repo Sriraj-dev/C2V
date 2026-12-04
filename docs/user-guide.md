@@ -42,38 +42,47 @@ its own WhatsApp number, products, delivery areas, Cashfree account and orders. 
    so it is only reused for orders to that pincode, and it never moves an open order going to another address.
 5. **If the link expires unpaid**: the customer is told the link expired and to order again from the menu.
 6. **My Orders** shows the last 3 orders with status (*Payment pending, Confirmed, Assigned, Out for
-   delivery, Delivered, Cancelled*) and any active subscriptions (amount, how often, next delivery). A
+   delivery, Delivered, Cancelled*) with *Expected by <date>*, and any active subscriptions (amount, how often,
+   next delivery "around <date>", or *in progress* while the current one is open). A
    pending one-time order includes a note: if already paid, it can take a few minutes; otherwise tap Help.
    An upcoming subscription order shows *Upcoming · payment tomorrow* (or *today* on the collection day).
 7. **When delivered**, the customer receives a WhatsApp message: "Your order NF-XXXXXX has been delivered…".
 
-**Delivery date rule:** each pincode has one delivery weekday. The delivery date is the next such weekday
-after today (ordering on the delivery day itself means next week). Indian time.
+**Delivery window rule (backlog #26):** customers are told "within 3–4 days" (the vendor's setting, section 3.5);
+no exact day is promised. Each order gets a *deliver-by* date = order day + the larger number (e.g. ordered Mon,
+deliver by Fri). The vendor plans routes from that. Indian time.
 
 ## 2a. Subscriptions (UPI AutoPay)
 
 1. **Subscribe** opens a form inside WhatsApp with three screens: pick packs, choose how often (*every
    week*, *every 2 weeks* or *every 4 weeks*), then name, address, pincode and email (Cashfree sends the
    AutoPay receipts there). The same minimum order and delivery areas apply as for one-time orders.
-2. The customer gets a summary (packs, price per delivery, how often, expected first delivery) with a
+2. The customer gets a summary (packs, price per delivery, how often, "each delivery reaches you within 3–4 days of
+   its payment") with a
    **Set up AutoPay** button. It opens a secure page where they approve a UPI AutoPay mandate in their UPI
    app. A ₹1 check is taken and refunded. The mandate allows up to twice the per-delivery price, so a
    modest price rise still goes through; nothing is taken until a delivery is due.
-3. Once approved: "Your subscription is active! Deliveries every <weekday>, starting <date>." The first
-   delivery is the pincode's weekday at least two days away (a week later if approved after 8 pm two days
-   before). If approval fails or the link expires, the customer is told and can subscribe again.
-4. **Two days before each delivery** the customer gets a message: "₹X will be collected tomorrow for your
-   delivery on <date>", with a **Skip this delivery** button. The order appears for the vendor as payment
-   pending. Prices are the current ones on that day; a product the vendor has hidden is left out (if all
+3. Once approved: "Your subscription is active! Deliveries every 2 weeks. First payment: tomorrow, via UPI
+   AutoPay. Your eggs will reach you within 3–4 days after that." The **first order is created right away**
+   (payment pending) and charged the next day (UPI needs a day's notice; approved after 9 pm → the order is created
+   the next morning). No "upcoming payment" message for this first one. If approval fails or the link expires,
+   the customer is told and can subscribe again.
+4. **Each later cycle:** on the cycle's order day the bot creates the order (payment pending) and messages "Your
+   next egg delivery is coming up! ₹X will be collected tomorrow… within 3–4 days after that", with a **Skip this
+   delivery** button. Prices are the current ones on that day; a product the vendor has hidden is left out (if all
    are hidden, that delivery is skipped).
-5. **Skip this delivery:** if the money hasn't been taken yet, the charge is cancelled: "Done. We won't
-   charge or deliver on <date>. Your next delivery is on <date>." If it was already taken, the delivery
+   **When the next cycle comes:** timed from the day the vendor marks the current order **Out for delivery** (or
+   Delivered), so the next delivery lands about one cycle (1, 2 or 4 weeks) later. If a cycle has no delivery
+   (skipped, payment failed, cancelled, farm closed), the next one is one cycle after it. If a paid order is never
+   marked, the bot counts it as delivered 3 days after its deliver-by date.
+5. **Skip this delivery:** if the money hasn't been taken yet, the charge is cancelled: "Done, this delivery is
+   skipped. You won't be charged for it. Your next delivery: around <date>." If it was already taken, the delivery
    goes ahead and the customer is told to call the business (a 📞 Call us button, or Help if no support phone is set) to cancel it.
    If the bank is still processing, the customer is told the same. Not tapping means the delivery goes ahead.
-6. **The day before delivery** AutoPay collects the money and the order is confirmed: "Payment of ₹X received for your egg
-   subscription. Your order <code> is confirmed for delivery on <date>." It then appears with the vendor's active orders. If collection fails, that delivery is skipped, the customer gets
-   "We couldn't collect payment for your egg delivery on <date>… Your subscription stays active", and the
-   order shows *payment failed*.
+6. **The next day** AutoPay collects the money and the order is confirmed: "Thank you! ₹X was collected… Your order
+   <code> is confirmed. It will reach you within 3–4 days." It then appears with the vendor's active orders. If
+   collection fails, that delivery is skipped, the customer gets "We couldn't collect the payment… this delivery is
+   skipped. Your subscription stays active. Next delivery: around <date>", and the order shows *payment failed*.
 7. **Stopping:** the customer can pause or cancel the mandate from their UPI app (paused = deliveries are
    skipped until resumed; cancelled = the subscription ends and the customer is told). Otherwise they ask
    the business, and the vendor cancels it (section 3.4).
@@ -137,9 +146,9 @@ Example: `ENV=prod pnpm orders nutrifarm NF-7K3QX9 assign 9398651343`.
 
 - The dashboard lists subscriptions (filter by status: *pending authorisation, active, cancelled,
   authorisation failed*) and shows each one's packs at today's prices and every charge with its order.
-- Subscription orders appear in the normal orders list. They are *payment pending* from two days before
-  delivery and become *confirmed* when AutoPay collects the day before; only then do they show among
-  active orders to assign. A skipped delivery shows as *cancelled*, a failed collection as *payment failed*.
+- Subscription orders appear in the normal orders list. They are *payment pending* on the order day and become
+  *confirmed* when AutoPay collects the next day; only then do they show among active orders to assign. **Mark
+  them Out for delivery** (or Delivered): that is what times the customer's next order. A skipped delivery shows as *cancelled*, a failed collection as *payment failed*.
 - **Cancel subscription** stops AutoPay at Cashfree and cancels any upcoming order not yet paid. Paid
   orders stay and must still be delivered (or refunded). The customer gets a WhatsApp message.
   Fallback command: `ENV=prod pnpm orders <client> sub <subscriptionId> cancel`.
@@ -150,13 +159,14 @@ Example: `ENV=prod pnpm orders nutrifarm NF-7K3QX9 assign 9398651343`.
 
 Vendors manage these in the dashboard (the operator can still change them in the database):
 - **Products:** name, price, active/hidden, display order (up to 8 shown in the order form).
-- **Delivery areas:** pincode, area name (e.g. Koramangala; filled in automatically for Bangalore and editable), delivery
-  weekday, active. Search by area name to add a pincode. Only the pincodes added are served, even within one area. The
+- **Delivery areas:** pincode, area name (e.g. Koramangala; filled in automatically for Bangalore and editable), an
+  optional planning day (not shown to customers), active. Search by area name to add a pincode. Only the pincodes added are served, even within one area. The
   bot's "We deliver to" list is built from the active areas.
 - **Delivery partners:** name, phone, active.
-- **Settings:** support phone (Help button), delivery fee, minimum order, welcome image, and the **Farm closed**
+- **Settings:** support phone (Help button), delivery fee, minimum order, welcome image, the **delivery window**
+  ("within 3–4 days"; NutriFarm 3 and 4, because each pincode is served twice a week), and the **Farm closed**
   switch. While the farm is closed, customers who tap Order Eggs or Subscribe get "Sorry, our farm is currently
-  closed… Please try again later." Subscription deliveries that come due (two days ahead) are skipped: no order,
+  closed… Please try again later." Subscription orders that come due are skipped: no order,
   no charge, and the customer gets a polite message with their next delivery date. Orders already confirmed are
   not affected. Switch it off to take orders again.
 - **Order form image:** an optional picture (e.g. the egg packs) shown as a banner at the top of the Order Eggs and

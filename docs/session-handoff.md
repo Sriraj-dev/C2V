@@ -120,11 +120,13 @@
 
 ## 7. User decisions (settled — don't re-ask)
 
-- Delivery fee ₹0; minimum order ₹90; no cutoff; ordering on the delivery weekday → next week's date.
+- Delivery fee ₹0; minimum order ₹90; no cutoff. **Delivery window (#26, 2026-12-05):** customers told "within 3–4 days"
+  (tenant setting); orders store a deliver-by date; pincode weekdays no longer used (spec §11).
 - BSUID-only customers (no phone) are asked for a mobile number in the order Flow.
 - My Orders shows "Payment pending" orders (with a reassurance note); hides expired/payment_failed.
 - **Subscriptions (built 2026-11-18/19, branch `feat/subscriptions`):** weekly / every 2 weeks / every 4 weeks; on-demand
-  UPI AutoPay, mandate max 2 × per delivery; order created D-2 (`payment_pending`), charged D-1, confirmed on collection
+  UPI AutoPay, mandate max 2 × per delivery; order created on `next_order_date` (`payment_pending`), charged the next day, confirmed on collection; first order at
+  AutoPay approval; next date set by `settleCycle` from out-for-delivery (spec §11, 2026-12-05)
   (sends `subscription_order_confirmed`, backlog #21, 2026-12-04); **Skip** button decided by Cashfree's cancel result + re-fetch (already collected → "already
   paid, contact us"; vendor refunds); **daily** charge job 09:00 IST with 3 in-run attempts, next day retries, charge at
   activation when the first delivery is already due; vendor-only cancel; subscription refunds ON HOLD (Task 11).
@@ -178,8 +180,9 @@ order NF-8UUXE7 (the bot must be running with ngrok to confirm it); order NF-KJS
 **Pre-release (2026-12-04):** branch `feat/pre-release` (off `feat/subscriptions`) — backlog #25 My Orders top 3, #13 one
 payment per order (migration 0006), #17 out-for-delivery template, #21 `subscription_order_confirmed`, #28 farm closed
 switch (`tenants.farm_closed`, migration 0007, template `subscription_skipped_farm_closed`), #23 location re-ask by pincode.
-Both migrations applied to Supabase. Waiting for the user: #22 formatting, #24 area names, #26 several weekdays per
-pincode, #1 human takeover, #2 backups. Dashboard items (#27 filters, farm-closed toggle) are built in a separate session.
+Both migrations applied to Supabase. Since then done: #22 formatting, #24 area names (0009), #29 form banner (0008),
+#26 delivery window (0010-0013; six templates edited in place 2026-12-05, Meta review pending). Waiting: #1 human
+takeover, #2 backups. Dashboard items (#27 filters, farm-closed toggle) are built in a separate session.
 
 ## 10. Next steps
 
