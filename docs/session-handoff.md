@@ -174,6 +174,12 @@ done; Task 10 live run waits for template approval and the new number. Migration
 subscription 5bd86c40-e99f-4278-ada4-2d02e30e46b1 (ACTIVE, weekly Monday) has a charge collecting **2026-11-22** for
 order NF-8UUXE7 (the bot must be running with ngrok to confirm it); order NF-KJS8JK was skipped live.
 
+**Pre-release (2026-12-04):** branch `feat/pre-release` (off `feat/subscriptions`) — backlog #25 My Orders top 3, #13 one
+payment per order (migration 0006), #17 out-for-delivery template, #21 `subscription_order_confirmed`, #28 farm closed
+switch (`tenants.farm_closed`, migration 0007, template `subscription_skipped_farm_closed`), #23 location re-ask by pincode.
+Both migrations applied to Supabase. Waiting for the user: #22 formatting, #24 area names, #26 several weekdays per
+pincode, #1 human takeover, #2 backups. Dashboard items (#27 filters, farm-closed toggle) are built in a separate session.
+
 ## 10. Next steps
 
 -1. **Subscriptions:** after templates are approved and the new number is live: Task 10 live run with the user
