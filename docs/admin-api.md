@@ -388,9 +388,10 @@ type ChatListItem = {
 
 ## 10. Subscriptions
 
-Customers subscribe on WhatsApp and approve UPI AutoPay. Two days before each delivery the bot creates a
-`payment_pending` subscription order and raises the charge, collected the day before delivery: collected →
-order `confirmed`; failed → `payment_failed`; skipped by the customer → `cancelled`. Only the vendor cancels a
+Customers subscribe on WhatsApp and approve UPI AutoPay. On each cycle's order day (`nextOrderDate`; the first one
+at approval) the bot creates a `payment_pending` subscription order (deliver by order day + `deliveryDaysMax`) and
+raises the charge, collected the next day: collected → order `confirmed`; failed → `payment_failed`; skipped by the
+customer → `cancelled`. Marking the order out for delivery (or delivered) sets the next order date (backlog #26). Only the vendor cancels a
 subscription (customers ask via Help).
 
 | Method & path | Notes | Response |
