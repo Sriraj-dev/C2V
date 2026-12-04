@@ -45,19 +45,19 @@ async function paidCycle() {
 }
 
 describe('settleCycle (spec §11)', () => {
-  it('delivered cycle: next order date from the out-for-delivery day (weekly, max 4)', async () => {
+  it('delivered cycle: next order date from the out-for-delivery day (weekly, max 4: next = anchor + 7 - 4)', async () => {
     const { s, order } = await paidCycle();
     day('2026-11-26');
     await setOrder(order.id, { status: 'out_for_delivery', outForDeliveryAt: now });
-    expect(await settleCycle(deps, tenant, s.id)).toBe('2026-11-28');
-    expect(await nextOf(s.id)).toBe('2026-11-28');
+    expect(await settleCycle(deps, tenant, s.id)).toBe('2026-11-29');
+    expect(await nextOf(s.id)).toBe('2026-11-29');
   });
 
   it('delivered without out-for-delivery: the delivered day is the anchor', async () => {
     const { s, order } = await paidCycle();
     day('2026-11-27');
     await setOrder(order.id, { status: 'delivered', deliveredAt: now });
-    expect(await settleCycle(deps, tenant, s.id)).toBe('2026-11-29');
+    expect(await settleCycle(deps, tenant, s.id)).toBe('2026-11-30');
   });
 
   it('out for delivery then delivered: the date is set once', async () => {
@@ -68,7 +68,7 @@ describe('settleCycle (spec §11)', () => {
     day('2026-11-27');
     await setOrder(order.id, { status: 'delivered', deliveredAt: now });
     expect(await settleCycle(deps, tenant, s.id)).toBeNull();
-    expect(await nextOf(s.id)).toBe('2026-11-28');
+    expect(await nextOf(s.id)).toBe('2026-11-29');
   });
 
   it('wired into updateStatus: marking out for delivery stores the time and settles', async () => {
@@ -79,7 +79,7 @@ describe('settleCycle (spec §11)', () => {
     await updateStatus(deps, tenant, order.id, 'out_for_delivery');
     const [o] = await db.select().from(orders).where(eq(orders.id, order.id));
     expect(o!.outForDeliveryAt).toEqual(now);
-    expect(await nextOf(s.id)).toBe('2026-11-28');
+    expect(await nextOf(s.id)).toBe('2026-11-29');
     expect(templates()[0]).toMatchObject({ name: 'out_for_delivery_template', components: [{ type: 'body', parameters: [{ type: 'text', text: o!.orderCode }] }] });
   });
 
@@ -97,7 +97,7 @@ describe('settleCycle (spec §11)', () => {
     expect(await onChargeResult(deps, tenant, s.id, payment.providerRef)).toBe('failed');
     expect(await nextOf(s.id)).toBe('2026-11-30');
     expect(templates()).toEqual([
-      { name: 'subscription_charge_failed', language: { code: 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: 'Sat, 5 Dec' }] }] },
+      { name: 'subscription_charge_failed', language: { code: 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: 'Fri, 4 Dec' }] }] },
     ]);
   });
 
@@ -105,7 +105,7 @@ describe('settleCycle (spec §11)', () => {
     const { s, c, payment } = await raisedCharge(db, deps, tenant, pay, wa);
     await skipCharge(deps, tenant, c as any, payment.providerRef);
     expect(await nextOf(s.id)).toBe('2026-11-30');
-    expect(texts().join('\n')).toContain('around *Sat, 5 Dec*');
+    expect(texts().join('\n')).toContain('around *Fri, 4 Dec*');
   });
 
   it('charge collected: confirmed template with amount, order code and window', async () => {
@@ -123,12 +123,12 @@ describe('settleCycle (spec §11)', () => {
   });
 
   it('safety net: paid but never marked, settles 3 days after the deliver-by date', async () => {
-    const { s } = await paidCycle(); // deliver by 28 Nov
-    day('2026-12-01');
+    const { s } = await paidCycle(); // deliver by 27 Nov
+    day('2026-11-30');
     expect(await settleCycle(deps, tenant, s.id)).toBeNull();
-    day('2026-12-02');
-    // From 28 Nov: 28 + 7 - 5 = 30 Nov, already past → today.
-    expect(await settleCycle(deps, tenant, s.id)).toBe('2026-12-02');
+    day('2026-12-01');
+    // From 27 Nov: 27 + 7 - 4 = 30 Nov, already past → today.
+    expect(await settleCycle(deps, tenant, s.id)).toBe('2026-12-01');
   });
 
   it('a payment still pending is not settled', async () => {
@@ -148,7 +148,7 @@ describe('settleCycle (spec §11)', () => {
   it('the daily run settles waiting cycles first, then raises what is due', async () => {
     const { s, order } = await paidCycle();
     await setOrder(order.id, { status: 'out_for_delivery', outForDeliveryAt: new Date('2026-11-26T04:30:00Z') });
-    day('2026-11-28');
+    day('2026-11-29');
     expect(await raiseDueCharges(deps, tenant, { sleep: async () => {} })).toEqual({ raised: 1, skipped: 0, failed: 0 });
     expect(await db.select().from(orders)).toHaveLength(2);
     expect(await nextOf(s.id)).toBeNull();
@@ -158,7 +158,7 @@ describe('settleCycle (spec §11)', () => {
 describe('review fixes', () => {
   it('a settle that lands on today raises the order straight away, not next morning (wide window)', async () => {
     const { s, order } = await paidCycle();
-    await db.update(tenants).set({ deliveryDaysMax: 7 }); // weekly: next = anchor + 7 - 8 = yesterday → today
+    await db.update(tenants).set({ deliveryDaysMax: 8 }); // weekly: next = anchor + 7 - 8 = yesterday → today
     const [partner] = await db.insert(deliveryPartners).values({ tenantId: 'test', name: 'Ravi', phone: '919800000000' } as any).returning();
     await updateStatus(deps, tenant, order.id, 'assigned', { partnerId: partner!.id });
     day('2026-11-26');

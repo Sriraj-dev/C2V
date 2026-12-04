@@ -29,7 +29,7 @@ beforeEach(async () => {
 const texts = () => wa.sent.map((m) => ((m.message as any).text?.body ?? (m.message as any).interactive?.body?.text) as string | undefined);
 const callUrl = (i = 0) => (wa.sent[i]!.message as any).interactive?.action?.parameters?.url as string | undefined;
 const cancels = () => pay.calls.filter((x) => x.method === 'cancelCharge');
-const DONE = () => tenant.copy.skipDone({ next: 'Sat, 5 Dec' }); // next order 30 Nov + 1 + 4
+const DONE = () => tenant.copy.skipDone({ next: 'Fri, 4 Dec' }); // next order 30 Nov + 4
 
 describe('skipCharge', () => {
   it('skips an uncollected charge: cancelled at Cashfree, payment and order cancelled, skipDone with the next date', async () => {

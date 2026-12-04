@@ -32,10 +32,11 @@ const notBefore = (day: string, today: string) => (day < today ? today : day);
 
 /**
  * Next order date after a delivered cycle, from the day it went out (else was delivered): the next order is created
- * early enough (1 day for the charge + `maxDays` window) for the next delivery to land about one step later.
+ * `maxDays` early, so the next delivery lands about one step later. The farm works from the order day, not the
+ * payment day (user, 2026-12-05).
  */
 export function nextOrderAfterDelivery(anchorDay: string, f: Frequency, maxDays: number, today: string): string {
-  return notBefore(addDays(anchorDay, frequencyStepDays(f) - (maxDays + 1)), today);
+  return notBefore(addDays(anchorDay, frequencyStepDays(f) - maxDays), today);
 }
 
 /** Next order date after a cycle with no delivery (skipped, failed, cancelled, farm closed): one step after it. */
@@ -43,7 +44,7 @@ export function nextOrderAfterNoDelivery(cycleDay: string, f: Frequency, today: 
   return notBefore(addDays(cycleDay, frequencyStepDays(f)), today);
 }
 
-/** The latest expected delivery for an order created on `orderDay` (charged the next day): shown as "around <date>". */
+/** The latest expected delivery for an order created on `orderDay`: shown as "around <date>". */
 export function expectedDeliveryAround(orderDay: string, maxDays: number): string {
-  return addDays(orderDay, 1 + maxDays);
+  return addDays(orderDay, maxDays);
 }

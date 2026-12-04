@@ -28,9 +28,9 @@ describe('delivery window (spec §11)', () => {
   });
 
   it('nextOrderAfterDelivery lands the next delivery about one step later, never in the past', () => {
-    expect(nextOrderAfterDelivery('2026-12-10', 'biweekly', 4, '2026-12-10')).toBe('2026-12-19');
-    expect(nextOrderAfterDelivery('2026-12-10', 'weekly', 4, '2026-12-11')).toBe('2026-12-12');
-    expect(nextOrderAfterDelivery('2026-12-10', 'monthly', 4, '2026-12-11')).toBe('2027-01-02');
+    expect(nextOrderAfterDelivery('2026-12-10', 'biweekly', 4, '2026-12-10')).toBe('2026-12-20');
+    expect(nextOrderAfterDelivery('2026-12-10', 'weekly', 4, '2026-12-11')).toBe('2026-12-13');
+    expect(nextOrderAfterDelivery('2026-12-10', 'monthly', 4, '2026-12-11')).toBe('2027-01-03');
     expect(nextOrderAfterDelivery('2026-12-10', 'weekly', 4, '2026-12-20')).toBe('2026-12-20');
   });
 
@@ -40,7 +40,7 @@ describe('delivery window (spec §11)', () => {
     expect(nextOrderAfterNoDelivery('2026-12-10', 'weekly', '2026-12-30')).toBe('2026-12-30');
   });
 
-  it('expectedDeliveryAround is order day + 1 (charge) + max days', () => {
-    expect(expectedDeliveryAround('2026-12-19', 4)).toBe('2026-12-24');
+  it('expectedDeliveryAround is order day + max days (the farm works from the order, user 2026-12-05)', () => {
+    expect(expectedDeliveryAround('2026-12-19', 4)).toBe('2026-12-23');
   });
 });

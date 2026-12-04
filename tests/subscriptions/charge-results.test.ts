@@ -51,7 +51,7 @@ describe('onChargeResult', () => {
     expect(await paymentStatus(db, payment.id)).toBe('failed');
     expect((await orderOf(db, order.id)).status).toBe('payment_failed');
     expect(wa.sent.map((m) => (m.message as any).template)).toEqual([
-      { name: 'subscription_charge_failed', language: { code: 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: 'Sat, 5 Dec' }] }] },
+      { name: 'subscription_charge_failed', language: { code: 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: 'Fri, 4 Dec' }] }] },
     ]);
   });
 

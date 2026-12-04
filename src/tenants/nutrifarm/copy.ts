@@ -47,9 +47,9 @@ export const nutrifarmCopy: TenantCopy = {
     `✅ *Payment received, Thank you!*\n\nYour order *${o.orderCode}* is confirmed.\n🚚 Your eggs will reach you within *${o.window}*.\n\nWe'll message you when they're on the way.`,
   linkExpired: (o) => `⌛ Your payment link for order *${o.orderCode}* has expired.\n\nTap *Order Eggs* in the menu to order again.`,
   subscriptionSummary: (o) =>
-    `${o.lines.map(lineText).join('\n')}\n\n💰 *${o.perDelivery}* per delivery\n🔁 *${capitalise(o.frequency)}*\n🚚 Each delivery reaches you within *${o.window}* of its payment\n\nTap *Set up AutoPay* to approve it in your UPI app.`,
+    `${o.lines.map(lineText).join('\n')}\n\n💰 *${o.perDelivery}* per delivery\n🔁 *${capitalise(o.frequency)}*\n🚚 Each delivery reaches you within *${o.window}*\n\nTap *Set up AutoPay* to approve it in your UPI app.`,
   subscriptionActive: (o) =>
-    `🎉 *Your subscription is active!*\n\n🔁 Deliveries: *${o.frequency}*\n💳 First payment: *${o.firstPayment}*, via UPI AutoPay\n🚚 Your eggs will reach you within *${o.window}* after that.\n\nBefore every later delivery we'll message you, so you can skip any cycle if needed.`,
+    `🎉 *Your subscription is active!*\n\n🔁 Deliveries: *${o.frequency}*\n💳 First payment: *${o.firstPayment}*, via UPI AutoPay\n🚚 Your eggs will reach you within *${o.window}*.\n\nWe'll message you a day before each payment, so you can skip a delivery if you don't need it.`,
   subscriptionAuthFailed: () => "⚠️ *AutoPay wasn't set up*, so your subscription hasn't started.\n\nTap *Subscribe* in the menu to try again.",
   subscriptionCancelled: () =>
     'Your subscription has been *cancelled*. No more payments will be collected.\n\nTap *Subscribe* in the menu anytime to start again.',

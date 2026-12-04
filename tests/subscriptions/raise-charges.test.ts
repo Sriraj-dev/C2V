@@ -61,11 +61,11 @@ describe('raiseDueCharges (spec §11)', () => {
     expect(pay.calls).toHaveLength(0);
   });
 
-  it('due today: creates the order (deliver by charge day + 4), raises for tomorrow, clears the date, sends the template', async () => {
+  it('due today: creates the order (deliver by order day + 4), raises for tomorrow, clears the date, sends the template', async () => {
     const { s } = await seedSub();
     expect(await run()).toEqual({ raised: 1, skipped: 0, failed: 0 });
     const [o] = await db.select().from(orders);
-    expect(o).toMatchObject({ status: 'payment_pending', source: 'subscription', subscriptionId: s.id, deliveryDate: '2026-11-28', subtotalPaise: 34800, deliveryFeePaise: 3000, totalPaise: 37800 });
+    expect(o).toMatchObject({ status: 'payment_pending', source: 'subscription', subscriptionId: s.id, deliveryDate: '2026-11-27', subtotalPaise: 34800, deliveryFeePaise: 3000, totalPaise: 37800 });
     const [p] = await db.select().from(payments);
     expect(p).toMatchObject({ orderId: o!.id, subscriptionId: s.id, forDeliveryDate: '2026-11-23', kind: 'subscription_charge', status: 'created', amountPaise: 37800, providerRef: p!.id });
     expect(p!.chargeItems).toHaveLength(2);
@@ -101,7 +101,7 @@ describe('raiseDueCharges (spec §11)', () => {
       {
         name: 'subscription_skipped_farm_closed',
         language: { code: 'en' },
-        components: [{ type: 'body', parameters: [{ type: 'text', text: 'Sat, 5 Dec' }] }],
+        components: [{ type: 'body', parameters: [{ type: 'text', text: 'Fri, 4 Dec' }] }],
       },
     ]);
   });
@@ -218,7 +218,7 @@ describe('first order at AutoPay approval (spec §11)', () => {
     expect(await onSubscriptionStatus(deps, tenant, s.id)).toBe('activated');
     expect(raises()).toEqual([expect.objectContaining({ subscriptionId: s.id, scheduleDate: '2026-11-24' })]);
     const [o] = await db.select().from(orders);
-    expect(o).toMatchObject({ status: 'payment_pending', deliveryDate: '2026-11-28' });
+    expect(o).toMatchObject({ status: 'payment_pending', deliveryDate: '2026-11-27' });
     expect(await nextDate(s.id)).toBeNull();
     expect(wa.sent.map((m) => m.message.type)).toEqual(['text']);
     expect((wa.sent[0]!.message as any).text.body).toContain('First payment: *tomorrow*');

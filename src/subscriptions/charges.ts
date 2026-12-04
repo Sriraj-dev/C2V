@@ -158,7 +158,7 @@ export async function raiseNextCharge(
         status: 'payment_pending',
         source: 'subscription',
         subscriptionId: sub.id,
-        deliveryDate: deliverBy(chargeDay, settings.deliveryDaysMax),
+        deliveryDate: deliverBy(today, settings.deliveryDaysMax), // the farm works from the order day
       });
       const chargeItems: ChargeItem[] = lines.map((l) => ({ productId: l.product.id, name: l.product.name, unitPricePaise: l.product.pricePaise, quantity: l.quantity }));
       await tx.insert(payments).values({

@@ -70,12 +70,12 @@ describe('subscription copy', () => {
     expect(sum).not.toMatch(/day,|Wednesday/);
     expect(sum).toContain('Set up AutoPay');
     expect(c.subscriptionActive({ frequency: 'every 2 weeks', firstPayment: 'tomorrow', window: '3–4 days' })).toBe(
-      "🎉 *Your subscription is active!*\n\n🔁 Deliveries: *every 2 weeks*\n💳 First payment: *tomorrow*, via UPI AutoPay\n🚚 Your eggs will reach you within *3–4 days* after that.\n\nBefore every later delivery we'll message you, so you can skip any cycle if needed.",
+      "🎉 *Your subscription is active!*\n\n🔁 Deliveries: *every 2 weeks*\n💳 First payment: *tomorrow*, via UPI AutoPay\n🚚 Your eggs will reach you within *3–4 days*.\n\nWe'll message you a day before each payment, so you can skip a delivery if you don't need it.",
     );
   });
   it('skip replies', () => {
-    expect(c.skipDone({ next: 'Sat, 5 Dec' })).toBe(
-      "✅ *Done, this delivery is skipped.*\n\nYou won't be charged for it.\n📅 Your next delivery: around *Sat, 5 Dec*",
+    expect(c.skipDone({ next: 'Fri, 4 Dec' })).toBe(
+      "✅ *Done, this delivery is skipped.*\n\nYou won't be charged for it.\n📅 Your next delivery: around *Fri, 4 Dec*",
     );
     expect(c.skipAlreadyPaid({ orderCode: 'NF-ABC234', canCall: true })).toBe(
       'This delivery is already *paid and confirmed* (order *NF-ABC234*).\n\nTo cancel it, please give us a call using the button below.',
@@ -96,8 +96,8 @@ describe('subscription copy', () => {
     expect(c.callButton().length).toBeLessThanOrEqual(20);
   });
   it('my orders lists subscriptions with the frequency', () => {
-    expect(c.myOrders([], [{ perDelivery: '₹258', frequency: 'every 2 weeks', nextDelivery: 'Sat, 5 Dec' }])).toContain(
-      '🔁 *₹258* every 2 weeks\nNext delivery: around Sat, 5 Dec',
+    expect(c.myOrders([], [{ perDelivery: '₹258', frequency: 'every 2 weeks', nextDelivery: 'Fri, 4 Dec' }])).toContain(
+      '🔁 *₹258* every 2 weeks\nNext delivery: around Fri, 4 Dec',
     );
     expect(c.myOrders([], [{ perDelivery: '₹258', frequency: 'every 2 weeks', nextDelivery: null }])).toContain('Current delivery: in progress');
   });

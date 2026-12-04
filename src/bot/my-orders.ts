@@ -32,11 +32,11 @@ export function orderStatusLabel(status: string): string {
 }
 
 /**
- * An upcoming subscription order: AutoPay collects on its charge day, which is the deliver-by date minus the
- * window's max days (spec §11).
+ * An upcoming subscription order: AutoPay collects the day after the order day, and the order day is the
+ * deliver-by date minus the window's max days (spec §11).
  */
 export function upcomingLabel(deliveryDate: string, today: string, maxDays: number): string {
-  return addDays(deliveryDate, -maxDays) > today ? 'Upcoming · payment tomorrow' : 'Upcoming · payment today';
+  return addDays(deliveryDate, 1 - maxDays) > today ? 'Upcoming · payment tomorrow' : 'Upcoming · payment today';
 }
 
 /**

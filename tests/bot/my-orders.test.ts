@@ -98,7 +98,7 @@ describe('sendMyOrders', () => {
     await sendMyOrders(deps, tenant, c);
     expect(wa.sent).toHaveLength(1);
     expect(text()).toContain('*Your subscriptions*');
-    expect(text()).toContain('*₹190* every week\nNext delivery: around Mon, 12 Jan'); // order 7 Jan + 1 + 4
+    expect(text()).toContain('*₹190* every week\nNext delivery: around Sun, 11 Jan'); // order 7 Jan + 4
     expect(text().match(/🔁 \*₹/g)).toHaveLength(1);
   });
 
@@ -131,9 +131,9 @@ describe('sendMyOrders', () => {
     await mk('other', oc.id, '2026-01-10');
     await sendMyOrders(deps, tenant, c);
     expect(wa.sent).toHaveLength(1);
-    expect(text()).toContain('Mon, 12 Jan');
+    expect(text()).toContain('Sun, 11 Jan');
+    expect(text()).not.toContain('Tue, 13 Jan');
     expect(text()).not.toContain('Wed, 14 Jan');
-    expect(text()).not.toContain('Thu, 15 Jan');
   });
 
   it('a cycle in progress (no next order date) says so', async () => {
@@ -155,25 +155,25 @@ describe('sendMyOrders', () => {
     }).returning();
     await db.insert(subscriptionItems).values({ subscriptionId: s!.id, productId: p.id, quantity: 1 });
     await sendMyOrders(deps, tenant, c);
-    expect(text()).toContain('every 2 weeks\nNext delivery: around Mon, 7 Dec');
+    expect(text()).toContain('every 2 weeks\nNext delivery: around Sun, 6 Dec');
   });
 
   it('an upcoming subscription order shows Upcoming · payment tomorrow, without the pay-link note', async () => {
     deps = testDeps({ db, whatsapp: wa, now: () => new Date('2026-11-23T04:30:00Z') }); // Mon 23: order day, charge Tue 24
     const c = await seedCustomer(db, 'test');
     await db.insert(orders).values({
-      tenantId: 'test', orderCode: 'NF-UP1', customerId: c.id, source: 'subscription', status: 'payment_pending', deliveryDate: '2026-11-28',
+      tenantId: 'test', orderCode: 'NF-UP1', customerId: c.id, source: 'subscription', status: 'payment_pending', deliveryDate: '2026-11-27',
       address: { name: 'A', line1: 'x', pincode: '560035' } as any, pincode: '560035', subtotalPaise: 9000, deliveryFeePaise: 0, totalPaise: 9000,
     });
     await sendMyOrders(deps, tenant, c);
     expect(text()).toContain('*NF-UP1* · ₹');
-    expect(text()).toContain('Status: Upcoming · payment tomorrow\nExpected by Sat, 28 Nov');
+    expect(text()).toContain('Status: Upcoming · payment tomorrow\nExpected by Fri, 27 Nov');
     expect(text()).not.toContain(tenant.copy.pendingPaymentNote());
   });
 
   it('upcomingLabel says today on the collection day (deliver-by minus max days)', () => {
-    expect(upcomingLabel('2026-11-28', '2026-11-23', 4)).toBe('Upcoming · payment tomorrow');
-    expect(upcomingLabel('2026-11-28', '2026-11-24', 4)).toBe('Upcoming · payment today');
+    expect(upcomingLabel('2026-11-27', '2026-11-23', 4)).toBe('Upcoming · payment tomorrow');
+    expect(upcomingLabel('2026-11-27', '2026-11-24', 4)).toBe('Upcoming · payment today');
   });
 
   it('router routes the My Orders button here', async () => {

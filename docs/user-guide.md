@@ -63,7 +63,7 @@ deliver by Fri). The vendor plans routes from that. Indian time.
    app. A ₹1 check is taken and refunded. The mandate allows up to twice the per-delivery price, so a
    modest price rise still goes through; nothing is taken until a delivery is due.
 3. Once approved: "Your subscription is active! Deliveries every 2 weeks. First payment: tomorrow, via UPI
-   AutoPay. Your eggs will reach you within 3–4 days after that." The **first order is created right away**
+   AutoPay. Your eggs will reach you within 3–4 days." The **first order is created right away**
    (payment pending) and charged the next day (UPI needs a day's notice; approved after 9 pm → the order is created
    the next morning). No "upcoming payment" message for this first one. If approval fails or the link expires,
    the customer is told and can subscribe again.
