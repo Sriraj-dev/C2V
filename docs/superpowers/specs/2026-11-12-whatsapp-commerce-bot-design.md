@@ -95,10 +95,29 @@ must fetch incrementally (egress).
 Dashboard, HTTP admin APIs, login, vendor alerts, COD, automated refunds, queues, Redis,
 delivery/read ticks, multi-language, catalog, Flow data endpoint.
 
-## 9. Improvements backlog (priority order)
+## 9. Improvements backlog
 
+Numbers are stable IDs (code and docs refer to them, e.g. "backlog #17"); new items get the next number.
+Grouped by when they are needed (user, 2026-12-03).
+
+### 9a. Before release
+
+22. **Message formatting pass — do before the client demo/handover (user, 2026-12-01).** Most customer-facing messages read as one dense paragraph (e.g. the Subscribe intro). Rework `src/tenants/nutrifarm/copy.ts`: short lines, blank lines between blocks, *bold* for key facts (order code, total, dates, frequency), consistent emoji; also align the brand name in the welcome text ("NutriFarm Eggs" → "Organic Nutri Farm"). My Orders was already reformatted.
+23. **Location / pincode mismatch re-ask (user, 2026-11-19; before release per user 2026-12-03).** After an order is confirmed, `src/orders/checkout.ts` asks for the delivery location only when `customer.defaultLocation` is null. Also ask again when the saved location does not match the pincode of this order's address, so the partner is not sent to an old place. Needs the location's pincode: store the pincode alongside the location when it is shared, or reverse-geocode it.
 1. Human takeover switch (pause bot per customer) — high.
 2. Nightly `pg_dump` backup to Cloud Storage — high.
+17. Out-for-delivery notification: when an order is marked `out_for_delivery`, send the already-approved utility template `out_for_delivery_template` (en_US, body "Your order {{1}} is out for delivery and is expected to arrive by {{2}}." — {{1}} order code, {{2}} delivery date, e.g. "Wed, 18 Nov"). Deferred 2026-11-14 at the user's request; today out-for-delivery sends nothing.
+21. `order_confirmed` utility template sent when a subscription charge succeeds and its order is created (today subscription orders send nothing). Decided 2026-11-18.
+13. Enforce one payment per order in the DB: partial unique index on `payments.order_id` (where not null). Logic already guarantees it; the index turns a future bug into a loud error instead of a silent duplicate.
+24. **Pincode → area name (client, 2026-12-03).** The dashboard shows only the pincode on orders, which is hard for the vendor to manage. Show the area name next to the pincode on orders, and when adding or editing serviceable pincodes. Explore the options when this step starts (e.g. India Post pincode data / public API, a static dataset bundled in the repo, a vendor-entered area label per pincode, reverse geocoding) and pick one; touches the admin API (`OrderView`, pincode endpoints) and the dashboard.
+25. **My Orders: latest 3 orders + subscriptions (client, 2026-12-03).** The WhatsApp My Orders reply lists up to 5 recent orders today (`src/bot/my-orders.ts`); show the 3 most recent orders, plus all of the customer's subscriptions.
+26. **Several delivery weekdays per pincode (client, 2026-12-03).** Today each pincode has exactly one delivery weekday (e.g. 560035 → Wed). Allow more than one (e.g. 2 per pincode); the next delivery date becomes the nearest allowed day. Explore the design when this step starts: data model (pincodes table, migration), delivery-date logic, the order Flow's date text, subscriptions' schedule, admin API and dashboard pincode editor.
+27. **Dashboard: filters on the orders table (client, 2026-12-03).** Filter orders by status, delivery date range, pincode, partner and search. The admin API already supports these (`GET /admin/orders`: `status`, `deliveryFrom`/`deliveryTo`, `pincode`, `partnerId`, `q`), so this is a UI change in `C2V_AdminDashboard`.
+28. **Farm closed switch (user, 2026-12-03).** A vendor setting (dashboard toggle) that closes the farm. While closed, "Order now"/Place order and Subscribe reply "Our farm is currently closed. Please try again later." instead of opening the Flow, and a Flow submitted after closing is refused with the same message. No reopening date (kept simple on purpose). Exposed through `GET`/`PATCH /admin/settings`; the dashboard toggle is built separately.
+
+### 9b. After release
+
+16. Paid-after-close: when a payment lands on an already expired/cancelled order (`paid_after_close`), today only an error log ("refund needed") is written. Add a customer message ("we received your payment after the link expired — refund on its way") and an automatic or dashboard-driven refund. Moved to after release (user, 2026-12-03): rare; the customer calls the farm and the vendor refunds from the dashboard.
 3. Enhanced Payment Links (native pay card): utility template + Meta allowlisting for Cashfree — no backend change.
 4. Message delivery/read ticks (store `statuses` webhooks).
 5. Admin filters: per-pincode delivery fee / min order, order cutoff time, store pause/holiday mode, daily capacity per pincode, waitlist for unserviceable pincodes.
@@ -108,17 +127,15 @@ delivery/read ticks, multi-language, catalog, Flow data endpoint.
 9. Live dashboard push (SSE) instead of polling.
 10. Tech-provider registration + Embedded Signup for onboarding new tenants; encrypted per-tenant secrets in DB.
 11. COD.
-12. Close Supabase's public Data API: enable RLS (no policies) on every table, or turn the Data API off — **do before real customer data lands**. Our server connects as the owner and is unaffected.
-13. Enforce one payment per order in the DB: partial unique index on `payments.order_id` (where not null). Logic already guarantees it; the index turns a future bug into a loud error instead of a silent duplicate.
 14. Reconcile missed payment webhooks: a periodic job that re-checks one-time `payment_pending` orders older than the link expiry with Cashfree (PAID → confirm, else expire). Deferred 2026-11-14: expiry is handled from Cashfree's `PAYMENT_LINK_EVENT` EXPIRED webhook (verified live), and a customer who paid but still sees "Payment pending" in My Orders is told to tap Help.
-15. Subscriptions — resumed 2026-11-18 on `feat/subscriptions`; design in §10, plan `docs/superpowers/plans/2026-11-18-subscriptions.md`.
-16. Paid-after-close: when a payment lands on an already expired/cancelled order (`paid_after_close`), today only an error log ("refund needed") is written. Add a customer message ("we received your payment after the link expired — refund on its way") and an automatic or dashboard-driven refund.
-17. Out-for-delivery notification: when an order is marked `out_for_delivery`, send the already-approved utility template `out_for_delivery_template` (en_US, body "Your order {{1}} is out for delivery and is expected to arrive by {{2}}." — {{1}} order code, {{2}} delivery date, e.g. "Wed, 18 Nov"). Deferred 2026-11-14 at the user's request; today out-for-delivery sends nothing.
 18. Admin/partner API hardening (deferred 2026-11-15 with the admin API): rate limiting on login, `/admin/*` and `/partner/*`; an audit trail (who changed an order, product or setting, and when).
 19. Staff logins: several vendor users per tenant with roles (the `vendor_users` table already allows several; the `pnpm vendors` CLI and dashboard assume one).
 20. Deactivating a delivery partner does not unassign their open orders; the vendor must reassign them (the partner list shows `openOrderCount`). Consider blocking deactivation or auto-unassigning.
-21. `order_confirmed` utility template sent when a subscription charge succeeds and its order is created (today subscription orders send nothing). Decided 2026-11-18.
-22. **Message formatting pass — do before the client demo/handover (user, 2026-12-01).** Most customer-facing messages read as one dense paragraph (e.g. the Subscribe intro). Rework `src/tenants/nutrifarm/copy.ts`: short lines, blank lines between blocks, *bold* for key facts (order code, total, dates, frequency), consistent emoji; also align the brand name in the welcome text ("NutriFarm Eggs" → "Organic Nutri Farm"). My Orders was already reformatted.
+
+### 9c. Done
+
+12. Close Supabase's public Data API: enable RLS (no policies) on every table, or turn the Data API off — **do before real customer data lands**. Our server connects as the owner and is unaffected.
+15. Subscriptions — resumed 2026-11-18 on `feat/subscriptions`; design in §10, plan `docs/superpowers/plans/2026-11-18-subscriptions.md`.
 
 ## 10. Subscriptions (decisions 2026-11-18; supersedes earlier subscription lines)
 
