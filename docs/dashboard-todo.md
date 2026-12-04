@@ -29,7 +29,11 @@ ships them.
    - **Add all:** when the results contain several pincodes for the same area, a button that adds each one not yet added.
    - **Edit name:** the area name is editable on each pincode (`PATCH /admin/pincodes/:id { areaName }`; empty clears it).
    - Tell the vendor in one line: only the pincodes added are served, even within one area.
-5. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
+5. **Delivery window setting (backlog #26).** Two number inputs in Settings, "Delivery within [3] – [4] days".
+   API: `PATCH /admin/settings { deliveryDaysMin, deliveryDaysMax }` (1-14 each, min ≤ max; 400 `validation_error`
+   otherwise, show the message); `GET /admin/settings` returns both. Hint for the vendor: customers are told "within
+   3–4 days", and each order's deliver-by date is the order day + the larger number.
+6. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
    the dashboard has them; if not, build list (filter by status), detail (packs at today's prices, charges with their
    orders) and Cancel.
 

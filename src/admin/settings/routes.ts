@@ -7,6 +7,7 @@ import { getOrderFormImage, getTenantSettings, setOrderFormImage, updateTenantSe
 import { ApiError, parseBody, type AdminEnv } from '../http.js';
 
 const paise = z.number().int().min(0).max(10_000_000);
+const days = z.number().int().min(1).max(14);
 
 const patchBody = z
   .object({
@@ -34,6 +35,8 @@ const patchBody = z
     deliveryFeePaise: paise,
     minOrderPaise: paise,
     farmClosed: z.boolean(),
+    deliveryDaysMin: days,
+    deliveryDaysMax: days,
   })
   .partial()
   .strict()
@@ -46,6 +49,15 @@ export function settingsRoutes(deps: AppDeps): Hono<AdminEnv> {
 
   r.patch('/settings', async (c) => {
     const patch = await parseBody(c, patchBody);
+    if (patch.deliveryDaysMin !== undefined || patch.deliveryDaysMax !== undefined) {
+      // Checked against the stored values, so sending only one of the two can't make min > max.
+      const cur = await getTenantSettings(deps.db, c.get('tenant').id);
+      if ((patch.deliveryDaysMin ?? cur.deliveryDaysMin) > (patch.deliveryDaysMax ?? cur.deliveryDaysMax)) {
+        throw new ApiError(400, 'validation_error', 'Invalid request', [
+          { path: 'deliveryDaysMin', message: 'Must not be more than deliveryDaysMax' },
+        ]);
+      }
+    }
     return c.json({ settings: await updateTenantSettings(deps.db, c.get('tenant').id, patch) });
   });
 

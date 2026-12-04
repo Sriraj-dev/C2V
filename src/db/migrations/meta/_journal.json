@@ -71,6 +71,13 @@
       "when": 1796403746797,
       "tag": "0009_dry_scream",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796409529711,
+      "tag": "0010_chunky_cloak",
+      "breakpoints": true
     }
   ]
 }

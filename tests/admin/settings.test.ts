@@ -30,8 +30,9 @@ describe('/admin/settings', () => {
     const res = await t.app.request('/admin/settings', { headers: auth.headers });
     expect(res.status).toBe(200);
     const { settings } = (await res.json()) as any;
-    expect(Object.keys(settings).sort()).toEqual(['deliveryFeePaise', 'farmClosed', 'hasOrderFormImage', 'minOrderPaise', 'supportPhone', 'welcomeImageUrl']);
+    expect(Object.keys(settings).sort()).toEqual(['deliveryDaysMax', 'deliveryDaysMin', 'deliveryFeePaise', 'farmClosed', 'hasOrderFormImage', 'minOrderPaise', 'supportPhone', 'welcomeImageUrl']);
     expect(settings.farmClosed).toBe(false);
+    expect(settings).toMatchObject({ deliveryDaysMin: 3, deliveryDaysMax: 4 });
     expect(settings.hasOrderFormImage).toBe(false);
   });
 
@@ -50,6 +51,21 @@ describe('/admin/settings', () => {
     expect(((await (await patch({ farmClosed: false })).json()) as any).settings.farmClosed).toBe(false);
     expect((await patch({ farmClosed: 'yes' })).status).toBe(400);
     expect((await patch({ farmClosed: null })).status).toBe(400);
+  });
+
+  it('delivery window: 1-14 whole days, min not above max (backlog #26)', async () => {
+    const ok = await patch({ deliveryDaysMin: 2, deliveryDaysMax: 5 });
+    expect(ok.status).toBe(200);
+    expect(await getTenantSettings(t.db, 'test')).toMatchObject({ deliveryDaysMin: 2, deliveryDaysMax: 5 });
+    for (const bad of [{ deliveryDaysMin: 0 }, { deliveryDaysMax: 15 }, { deliveryDaysMin: 1.5 }, { deliveryDaysMin: 4, deliveryDaysMax: 3 }]) {
+      expect((await patch(bad)).status).toBe(400);
+    }
+    // Only min sent, above the stored max (5).
+    const res = await patch({ deliveryDaysMin: 6 });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as any).error.code).toBe('validation_error');
+    expect(await getTenantSettings(t.db, 'test')).toMatchObject({ deliveryDaysMin: 2, deliveryDaysMax: 5 });
+    expect((await patch({ deliveryDaysMax: 2 })).status).toBe(200);
   });
 
   it('trims whitespace before validating', async () => {
