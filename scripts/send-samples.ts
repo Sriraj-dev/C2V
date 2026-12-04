@@ -9,7 +9,8 @@ import { sendHelp, sendMenu } from '../src/bot/menu.js';
 import { sendMyOrders } from '../src/bot/my-orders.js';
 import { buildOrderSummary, orderSummaryWithPayButton, sendOrderFlow } from '../src/bot/order-flow-handler.js';
 import { listActiveProducts, listServedAreas } from '../src/catalog/catalog-repo.js';
-import { nextDeliveryDate } from '../src/domain/delivery-date.js';
+import { addDays, istToday } from '../src/domain/delivery-date.js';
+import { windowText } from '../src/domain/delivery-window.js';
 import { formatPaise } from '../src/domain/money.js';
 import { generateOrderCode } from '../src/domain/order-code.js';
 import type { OrderWithItems } from '../src/orders/order-repo.js';
@@ -61,7 +62,7 @@ const SAMPLES: Record<string, (deps: AppDeps, t: TenantConfig, c: Customer) => P
       id: 'preview',
       tenantId: t.id,
       orderCode: generateOrderCode(t.orderCodePrefix),
-      deliveryDate: nextDeliveryDate(now, 3),
+      deliveryDate: addDays(istToday(now), settings.deliveryDaysMax),
       subtotalPaise: subtotal,
       deliveryFeePaise: settings.deliveryFeePaise,
       totalPaise: subtotal + settings.deliveryFeePaise,
@@ -76,7 +77,7 @@ const SAMPLES: Record<string, (deps: AppDeps, t: TenantConfig, c: Customer) => P
         createdAt: now,
       })),
     } as unknown as OrderWithItems;
-    const body = buildOrderSummary(t, order, products);
+    const body = buildOrderSummary(t, order, products, windowText(settings.deliveryDaysMin, settings.deliveryDaysMax));
     await sendAndLog(deps, t, c, orderSummaryWithPayButton(body, 'https://payments.cashfree.com/links/preview', order.totalPaise, t.copy.frames().orderSummary), body);
   },
   no_items: (deps, t, c) => sendText(deps, t, c, t.copy.noItems()),
@@ -101,7 +102,7 @@ const SAMPLES: Record<string, (deps: AppDeps, t: TenantConfig, c: Customer) => P
     });
     await sendAndLog(deps, t, c, ctaUrlMsg({ body, buttonText: 'Set up AutoPay', url: 'https://payments.cashfree.com/links/preview', ...framed(t.copy.frames().subscriptionSummary) }), body);
   },
-  confirmed: (deps, t, c) => sendText(deps, t, c, t.copy.orderConfirmed({ orderCode: 'NF-7K3QX9', deliveryDate: sampleDate(deps, 7) })),
+  confirmed: (deps, t, c) => sendText(deps, t, c, t.copy.orderConfirmed({ orderCode: 'NF-7K3QX9', window: '3–4 days' })),
   ask_location: async (deps, t, c) => {
     const text = t.copy.askLocation();
     await sendAndLog(deps, t, c, locationRequestMsg(text), text);

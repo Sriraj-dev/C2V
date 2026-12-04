@@ -42,9 +42,9 @@ export const nutrifarmCopy: TenantCopy = {
     "⚠️ *That mobile number doesn't look right.*\nPlease enter a 10-digit number so we can reach you for delivery.",
   belowMinimum: (min) => `🛒 *Our minimum order is ${min}.*\nPlease add a few more packs and try again.`,
   orderSummary: (o) =>
-    `Order *${o.orderCode}*\n\n${o.lines.map(lineText).join('\n')}\n\n💰 *Total: ${o.total}*\n📅 Delivery: *${o.deliveryDate}*`,
+    `Order *${o.orderCode}*\n\n${o.lines.map(lineText).join('\n')}\n\n💰 *Total: ${o.total}*\n🚚 Delivery: *within ${o.window}*`,
   orderConfirmed: (o) =>
-    `✅ *Payment received, Thank you!*\n\nYour order *${o.orderCode}* is confirmed.\n📅 Delivery on *${o.deliveryDate}*`,
+    `✅ *Payment received, Thank you!*\n\nYour order *${o.orderCode}* is confirmed.\n🚚 Your eggs will reach you within *${o.window}*.\n\nWe'll message you when they're on the way.`,
   linkExpired: (o) => `⌛ Your payment link for order *${o.orderCode}* has expired.\n\nTap *Order Eggs* in the menu to order again.`,
   subscriptionSummary: (o) =>
     `${o.lines.map(lineText).join('\n')}\n\n💰 *${o.perDelivery}* per delivery\n🔁 *${capitalise(o.frequency)}*\n📅 First delivery: *${o.firstDelivery}*\n\nTap *Set up AutoPay* to approve it in your UPI app.`,
@@ -62,7 +62,7 @@ export const nutrifarmCopy: TenantCopy = {
     const parts: string[] = [];
     if (rows.length)
       parts.push(
-        ['*Your recent orders* 🧾', ...rows.map((r) => `📦 *${r.orderCode}* · ${r.total}\nStatus: ${r.status}\nDelivery: ${r.deliveryDate}`)].join(
+        ['*Your recent orders* 🧾', ...rows.map((r) => `📦 *${r.orderCode}* · ${r.total}\nStatus: ${r.status}\nExpected by ${r.expectedBy}`)].join(
           '\n\n',
         ),
       );

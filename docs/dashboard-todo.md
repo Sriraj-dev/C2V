@@ -25,7 +25,7 @@ ships them.
    and on orders (`OrderView.areaName`).
    - **Add pincode by area:** a search box calling `GET /admin/areas/search?q=` as the vendor types. Each result shows
      "Koramangala (560034)" and whether it is already added (`added`). Picking one calls `POST /admin/pincodes`
-     `{ pincode, deliveryWeekday }`; the area name fills in automatically. Typing a 6-digit pincode directly still works.
+     `{ pincode }`; the area name fills in automatically. Typing a 6-digit pincode directly still works.
    - **Add all:** when the results contain several pincodes for the same area, a button that adds each one not yet added.
    - **Edit name:** the area name is editable on each pincode (`PATCH /admin/pincodes/:id { areaName }`; empty clears it).
    - Tell the vendor in one line: only the pincodes added are served, even within one area.
@@ -33,7 +33,12 @@ ships them.
    API: `PATCH /admin/settings { deliveryDaysMin, deliveryDaysMax }` (1-14 each, min ≤ max; 400 `validation_error`
    otherwise, show the message); `GET /admin/settings` returns both. Hint for the vendor: customers are told "within
    3–4 days", and each order's deliver-by date is the order day + the larger number.
-6. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
+6. **Deliver-by date and optional pincode day (backlog #26).**
+   - Orders: show `deliveryDate` as **"Deliver by"** (column header, order detail, partner screens) and sort/filter by
+     it (`deliveryFrom` / `deliveryTo` still filter on it). It is the latest day the order should reach the customer.
+   - Pincodes: the weekday is now **optional** (`deliveryWeekday` may be `null`; leave it out on create, send `null`
+     to clear). Label it "Planning day (optional, not shown to customers)" or hide it.
+7. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
    the dashboard has them; if not, build list (filter by status), detail (packs at today's prices, charges with their
    orders) and Cancel.
 
@@ -44,7 +49,6 @@ simple; the API's `notified` field can be ignored.
 
 - **Human takeover** (after release): a "Pause bot" toggle in the Chats screen. Planned API:
   `PATCH /admin/chats/:customerId/bot { paused }`, and `botPaused` on the chat list and chat screen.
-- **Delivery days redesign** (backlog #26, being discussed): will change how delivery days are set per pincode.
 
 ## Done
 

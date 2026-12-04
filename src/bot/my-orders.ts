@@ -75,7 +75,7 @@ export async function sendMyOrders(deps: AppDeps, tenant: TenantConfig, customer
   const rows = orders.map((o) => ({
     orderCode: o.orderCode,
     status: o.source === 'subscription' && o.status === 'payment_pending' ? upcomingLabel(o.deliveryDate, today) : orderStatusLabel(o.status),
-    deliveryDate: formatDeliveryDate(o.deliveryDate),
+    expectedBy: formatDeliveryDate(o.deliveryDate),
     total: formatPaise(o.totalPaise),
   }));
   let body = tenant.copy.myOrders(rows, subRows);

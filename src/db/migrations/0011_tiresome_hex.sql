@@ -1,0 +1,1 @@
+ALTER TABLE "pincodes" ALTER COLUMN "delivery_weekday" DROP NOT NULL;

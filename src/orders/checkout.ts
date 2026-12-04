@@ -6,14 +6,20 @@ import type { Customer } from '../customers/customer-repo.js';
 import { customers, orders, payments } from '../db/schema.js';
 import type { AppDeps } from '../deps.js';
 import { errInfo } from '../bot/log.js';
-import { formatDeliveryDate } from '../domain/delivery-date.js';
+import { windowText } from '../domain/delivery-window.js';
+import { getTenantSettings } from '../tenants/settings-repo.js';
 import { formatPaise } from '../domain/money.js';
 import { findPaymentByProviderRef, insertPayment, type Payment } from '../payments/payment-repo.js';
 import type { TenantConfig } from '../tenants/types.js';
 import { findOrderById, type OrderWithItems } from './order-repo.js';
 
 /** Pure: the order summary body text (lines, total, delivery date) from the tenant copy. */
-export function buildOrderSummary(tenant: TenantConfig, order: OrderWithItems, products: Pick<Product, 'id' | 'name'>[] = []): string {
+export function buildOrderSummary(
+  tenant: TenantConfig,
+  order: OrderWithItems,
+  products: Pick<Product, 'id' | 'name'>[],
+  window: string,
+): string {
   const names = new Map(products.map((p) => [p.id, p.name]));
   return tenant.copy.orderSummary({
     orderCode: order.orderCode,
@@ -23,7 +29,7 @@ export function buildOrderSummary(tenant: TenantConfig, order: OrderWithItems, p
       lineTotal: formatPaise(i.lineTotalPaise),
     })),
     total: formatPaise(order.totalPaise),
-    deliveryDate: formatDeliveryDate(order.deliveryDate),
+    window,
   });
 }
 
@@ -80,7 +86,8 @@ export async function startPayment(
     amountPaise: order.totalPaise,
     linkUrl: link.url,
   });
-  const body = buildOrderSummary(tenant, order, products);
+  const s = await getTenantSettings(deps.db, tenant.id);
+  const body = buildOrderSummary(tenant, order, products, windowText(s.deliveryDaysMin, s.deliveryDaysMax));
   await sendAndLog(deps, tenant, customer, orderSummaryWithPayButton(body, link.url, order.totalPaise, tenant.copy.frames().orderSummary), body);
 }
 
@@ -181,7 +188,8 @@ async function confirmWithLink(
     deps.log.error({ tenantId: tenant.id, orderId: order.id }, 'confirmed order has no customer to notify');
     return 'confirmed';
   }
-  const text = tenant.copy.orderConfirmed({ orderCode: order.orderCode, deliveryDate: formatDeliveryDate(order.deliveryDate) });
+  const s = await getTenantSettings(deps.db, tenant.id);
+  const text = tenant.copy.orderConfirmed({ orderCode: order.orderCode, window: windowText(s.deliveryDaysMin, s.deliveryDaysMax) });
   try {
     await sendAndLog(deps, tenant, customer, textMsg(text), text);
   } catch (err) {

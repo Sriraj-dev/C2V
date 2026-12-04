@@ -6,7 +6,8 @@ import { areaForPincode } from '../../domain/areas/index.js';
 export interface PincodeView {
   id: string;
   pincode: string;
-  deliveryWeekday: number;
+  /** Vendor's planning day 0-6, or null; not shown to customers (backlog #26). */
+  deliveryWeekday: number | null;
   note: string | null;
   /** e.g. 'Koramangala'; null when unknown. */
   areaName: string | null;
@@ -16,7 +17,7 @@ export interface PincodeView {
 
 export interface PincodeInput {
   pincode: string;
-  deliveryWeekday: number;
+  deliveryWeekday?: number | null;
   note?: string | null;
   /** Omitted → filled from the bundled area list; null → no name. */
   areaName?: string | null;
@@ -24,7 +25,7 @@ export interface PincodeInput {
 }
 
 export interface PincodePatch {
-  deliveryWeekday?: number;
+  deliveryWeekday?: number | null;
   note?: string | null;
   areaName?: string | null;
   active?: boolean;
@@ -54,7 +55,7 @@ export async function createPincode(db: Db, tenantId: string, input: PincodeInpu
     .values({
       tenantId,
       pincode: input.pincode,
-      deliveryWeekday: input.deliveryWeekday,
+      deliveryWeekday: input.deliveryWeekday ?? null,
       note: input.note ?? null,
       areaName: input.areaName === undefined ? areaForPincode(input.pincode) : input.areaName,
       active: input.active ?? true,

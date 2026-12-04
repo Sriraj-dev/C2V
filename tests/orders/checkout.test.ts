@@ -139,7 +139,7 @@ describe('confirmPaidOrder', () => {
     expect(wa.sent).toHaveLength(2);
     const text = msgs()[0].text.body as string;
     expect(text).toContain(o.orderCode);
-    expect(text).toContain('Wed, 18 Nov');
+    expect(text).toContain('within *3–4 days*');
     expect(msgs()[1].interactive.type).toBe('location_request_message');
     expect(msgs()[1].interactive.body.text).toBe(tenant.copy.askLocation());
   });

@@ -78,6 +78,13 @@
       "when": 1796409529711,
       "tag": "0010_chunky_cloak",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796409703056,
+      "tag": "0011_tiresome_hex",
+      "breakpoints": true
     }
   ]
 }

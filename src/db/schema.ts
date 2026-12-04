@@ -120,7 +120,8 @@ export const pincodes = pgTable(
     id: id(),
     tenantId: tenantId(),
     pincode: char('pincode', { length: 6 }).notNull(),
-    deliveryWeekday: smallint('delivery_weekday').notNull(),
+    /** Vendor's own planning day (0=Sun..6=Sat), optional; the bot doesn't use it (backlog #26). */
+    deliveryWeekday: smallint('delivery_weekday'),
     active: boolean('active').notNull().default(true),
     note: text('note'),
     /** Area name shown with the pincode, e.g. 'Koramangala' (backlog #24). Filled from the bundled list on create; vendor-editable. */

@@ -126,7 +126,7 @@ export async function onSubscribeFlowSubmit(
       address,
       location: locationForPincode(customer.defaultLocation, address.pincode),
       frequency,
-      deliveryWeekday: pin.deliveryWeekday,
+      deliveryWeekday: (pin.deliveryWeekday ?? 3),
       email,
       phone,
     });
@@ -137,9 +137,9 @@ export async function onSubscribeFlowSubmit(
   const body = copy.subscriptionSummary({
     lines: parsed.lines.map((l) => ({ name: l.product.name, qty: l.quantity, lineTotal: formatPaise(l.product.pricePaise * l.quantity) })),
     perDelivery: formatPaise(created.perDeliveryPaise),
-    frequency: frequencyLabel(frequency, pin.deliveryWeekday),
+    frequency: frequencyLabel(frequency, (pin.deliveryWeekday ?? 3)),
     // Estimate: the real first date is fixed when AutoPay is approved (same rule, later clock).
-    firstDelivery: formatDeliveryDate(firstSubscriptionDelivery(deps.now(), pin.deliveryWeekday)),
+    firstDelivery: formatDeliveryDate(firstSubscriptionDelivery(deps.now(), (pin.deliveryWeekday ?? 3))),
   });
   await sendAndLog(deps, tenant, customer, ctaUrlMsg({ body, buttonText: 'Set up AutoPay', url: created.authUrl, ...framed(copy.frames().subscriptionSummary) }), body);
   deps.log.info({ tenantId: tenant.id, subscriptionId: created.subscription.id }, 'subscription pending authorisation');

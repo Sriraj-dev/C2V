@@ -33,8 +33,9 @@ export interface TenantCopy {
   invalidPhone(): string;
   /** `min` already formatted, e.g. '₹90'. */
   belowMinimum(min: string): string;
-  orderSummary(o: { orderCode: string; lines: CopyLine[]; total: string; deliveryDate: string }): string;
-  orderConfirmed(o: { orderCode: string; deliveryDate: string }): string;
+  /** `window` from `windowText`, e.g. '3–4 days' (backlog #26). */
+  orderSummary(o: { orderCode: string; lines: CopyLine[]; total: string; window: string }): string;
+  orderConfirmed(o: { orderCode: string; window: string }): string;
   linkExpired(o: { orderCode: string }): string;
   /** `frequency` from `frequencyLabel`, e.g. 'every 2 weeks on Wednesday'. */
   subscriptionSummary(o: {
@@ -54,7 +55,8 @@ export interface TenantCopy {
   /** Skip tapped while the bank is processing the charge. */
   skipProcessing(o: { canCall: boolean }): string;
   myOrders(
-    rows: { orderCode: string; status: string; deliveryDate: string; total: string }[],
+    /** `expectedBy`: the order's deliver-by date, formatted. */
+    rows: { orderCode: string; status: string; expectedBy: string; total: string }[],
     subs: { perDelivery: string; frequency: string; nextDelivery: string }[],
   ): string;
   invalidEmail(): string;

@@ -26,7 +26,8 @@ const productPatch = z
   .strict()
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'Provide at least one field');
 
-const weekday = z.number().int().min(0).max(6);
+/** Optional planning day 0-6 (backlog #26: the bot no longer uses it); null clears it. */
+const weekday = z.number().int().min(0).max(6).nullable();
 // Empty after trimming means no note.
 const note = z
   .string()
@@ -52,7 +53,7 @@ const pincodeCreate = z
         if (!p) ctx.addIssue({ code: 'custom', message: 'Must be a 6-digit pincode' });
         return p as string;
       }),
-    deliveryWeekday: weekday,
+    deliveryWeekday: weekday.optional(),
     note: note.optional(),
     areaName: areaName.optional(),
     active: z.boolean().optional(),

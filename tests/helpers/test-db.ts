@@ -59,7 +59,7 @@ export async function seedProduct(
   return row!;
 }
 
-export async function seedPincode(db: Db, tenantId: string, pincode: string, weekday: number) {
+export async function seedPincode(db: Db, tenantId: string, pincode: string, weekday: number | null = null) {
   const [row] = await db
     .insert(schema.pincodes)
     .values({ tenantId, pincode, deliveryWeekday: weekday })

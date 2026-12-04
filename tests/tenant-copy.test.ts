@@ -17,8 +17,8 @@ describe('nutrifarm copy', () => {
       c.noItems(),
       c.invalidPincode('56003'),
       c.notServiceable('560001', ['HSR Layout']),
-      c.orderSummary({ orderCode: 'NF-ABC234', lines, total: '₹180', deliveryDate: 'Wed, 18 Nov' }),
-      c.orderConfirmed({ orderCode: 'NF-ABC234', deliveryDate: 'Wed, 18 Nov' }),
+      c.orderSummary({ orderCode: 'NF-ABC234', lines, total: '₹180', window: '3–4 days' }),
+      c.orderConfirmed({ orderCode: 'NF-ABC234', window: '3–4 days' }),
       c.linkExpired({ orderCode: 'NF-ABC234' }),
       c.subscriptionSummary({ lines, perDelivery: '₹180', frequency: 'every Wednesday', firstDelivery: 'Wed, 18 Nov' }),
       c.subscriptionActive({ firstDelivery: 'Wed, 18 Nov', frequency: 'every Wednesday' }),
@@ -26,7 +26,7 @@ describe('nutrifarm copy', () => {
       c.subscriptionCancelled(),
       c.myOrders([], []),
       c.myOrders(
-        [{ orderCode: 'NF-ABC234', status: 'confirmed', deliveryDate: 'Wed, 18 Nov', total: '₹180' }],
+        [{ orderCode: 'NF-ABC234', status: 'confirmed', expectedBy: 'Wed, 18 Nov', total: '₹180' }],
         [{ perDelivery: '₹180', frequency: 'every Wednesday', nextDelivery: 'Wed, 25 Nov' }],
       ),
       c.invalidEmail(),
@@ -37,8 +37,14 @@ describe('nutrifarm copy', () => {
     for (const o of outs) expect(o.trim().length).toBeGreaterThan(0);
   });
   it('orderSummary shows total and date; link validity is in its footer; orderFlowIntro lists areas', () => {
-    expect(c.orderSummary({ orderCode: 'X', lines, total: '₹1', deliveryDate: 'd' })).toBe(
-      'Order *X*\n\n• White Eggs – 6 pack × 2 — ₹180\n\n💰 *Total: ₹1*\n📅 Delivery: *d*',
+    expect(c.orderSummary({ orderCode: 'X', lines, total: '₹1', window: '3–4 days' })).toBe(
+      'Order *X*\n\n• White Eggs – 6 pack × 2 — ₹180\n\n💰 *Total: ₹1*\n🚚 Delivery: *within 3–4 days*',
+    );
+    expect(c.orderConfirmed({ orderCode: 'X', window: '3–4 days' })).toBe(
+      "✅ *Payment received, Thank you!*\n\nYour order *X* is confirmed.\n🚚 Your eggs will reach you within *3–4 days*.\n\nWe'll message you when they're on the way.",
+    );
+    expect(c.myOrders([{ orderCode: 'X', status: 'Confirmed', expectedBy: 'Wed, 7 Jan', total: '₹1' }], [])).toContain(
+      '📦 *X* · ₹1\nStatus: Confirmed\nExpected by Wed, 7 Jan',
     );
     expect(c.frames().orderSummary.footer).toBe('Payment link is valid for 30 minutes');
     expect(c.orderFlowIntro(['HSR Layout', 'Indiranagar', 'Koramangala'])).toContain(

@@ -8,7 +8,8 @@ import { upsertCustomer, type Customer } from '../src/customers/customer-repo.js
 import { createDb, type Db } from '../src/db/client.js';
 import { customers, pincodes } from '../src/db/schema.js';
 import type { AppDeps } from '../src/deps.js';
-import { nextDeliveryDate } from '../src/domain/delivery-date.js';
+import { istToday } from '../src/domain/delivery-date.js';
+import { deliverBy } from '../src/domain/delivery-window.js';
 import { GraphWhatsAppSender } from '../src/channels/whatsapp/sender.js';
 import { createOrder } from '../src/orders/order-service.js';
 import { CashfreeProvider } from '../src/payments/cashfree/client.js';
@@ -99,7 +100,7 @@ const order = await createOrder(deps, tenant, customer, {
   location: customer.defaultLocation ?? null,
   status: 'payment_pending',
   source: 'one_time',
-  deliveryDate: nextDeliveryDate(deps.now(), pin.deliveryWeekday),
+  deliveryDate: deliverBy(istToday(deps.now()), 4),
 });
 await startPayment(deps, tenant, customer, order, products);
 

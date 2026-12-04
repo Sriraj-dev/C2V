@@ -21,7 +21,7 @@ const now = new Date('2026-01-01T06:00:00Z');
 beforeEach(async () => {
   db = await createTestDb();
   await seedTenantRow(db, 'test', { deliveryFeePaise: 0, minOrderPaise: 0 });
-  await seedPincode(db, 'test', '560035', 3);
+  await seedPincode(db, 'test', '560035'); // no weekday: the bot no longer uses it (spec §11)
   wa = new FakeWhatsAppSender();
   deps = testDeps({ db, whatsapp: wa, now: () => now });
 });
@@ -58,7 +58,7 @@ describe('onOrderFlowSubmit', () => {
     expect(o!.orderCode).toMatch(/^TS-[A-Z2-9]{6}$/);
     expect(o!.totalPaise).toBe(60000);
     expect(o!.status).toBe('payment_pending');
-    expect(o!.deliveryDate).toBe('2026-01-07');
+    expect(o!.deliveryDate).toBe('2026-01-05'); // deliver-by: order day + 4 (spec §11)
     expect(await db.select().from(orderItems)).toHaveLength(2);
     const [saved] = await db.select().from(customers).where(eq(customers.id, c.id));
     expect(saved!.defaultAddress).toEqual({ name: 'Asha', line1: '12 MG Rd', pincode: '560035' });
@@ -69,7 +69,7 @@ describe('onOrderFlowSubmit', () => {
     expect(i.body.text).toContain(o!.orderCode);
     expect(i.body.text).toContain('6 pack × 2 — ₹180');
     expect(i.body.text).toContain('₹600');
-    expect(i.body.text).toContain('Wed, 7 Jan');
+    expect(i.body.text).toContain('Delivery: *within 3–4 days*');
   });
 
   describe('phone (customers without a WhatsApp phone)', () => {
@@ -144,8 +144,8 @@ describe('onOrderFlowSubmit', () => {
   });
 
   it.each([
-    ['Tue 23:30 IST -> next day (Wed)', '2026-01-06T18:00:00Z', '2026-01-07'],
-    ['Wed 00:30 IST -> next week Wed', '2026-01-06T19:00:00Z', '2026-01-14'],
+    ['Tue 23:30 IST -> Tue + 4', '2026-01-06T18:00:00Z', '2026-01-10'],
+    ['Wed 00:30 IST -> Wed + 4', '2026-01-06T19:00:00Z', '2026-01-11'],
   ])('IST boundary: %s', async (_n, iso, expected) => {
     const { c, slotMap } = await setup();
     const d = { ...deps, now: () => new Date(iso) };
@@ -233,9 +233,10 @@ describe('summary builders', () => {
       totalPaise: 18000,
       items: [{ productId: 'a', name: 'Six', quantity: 2, lineTotalPaise: 18000 }],
     } as any;
-    const s = buildOrderSummary(tenant, order, []);
+    const s = buildOrderSummary(tenant, order, [], '3–4 days');
     expect(s).toContain('TS-ABC234');
     expect(s).toContain('Six × 2 — ₹180');
-    expect(s).toContain('Wed, 7 Jan');
+    expect(s).toContain('within 3–4 days');
+    expect(s).not.toContain('Wed, 7 Jan');
   });
 });

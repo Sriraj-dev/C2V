@@ -167,7 +167,7 @@ describe('sendMyOrders', () => {
     });
     await sendMyOrders(deps, tenant, c);
     expect(text()).toContain('*NF-UP1* · ₹');
-    expect(text()).toContain('Status: Upcoming · payment tomorrow\nDelivery: Wed, 25 Nov');
+    expect(text()).toContain('Status: Upcoming · payment tomorrow\nExpected by Wed, 25 Nov');
     expect(text()).not.toContain(tenant.copy.pendingPaymentNote());
   });
 

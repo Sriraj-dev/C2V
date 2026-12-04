@@ -4,7 +4,8 @@ import { sendAndLog } from '../channels/whatsapp/sender.js';
 import { findActivePincode, listActiveProducts, listServedAreas, type Product } from '../catalog/catalog-repo.js';
 import { saveDefaultAddress, type Customer } from '../customers/customer-repo.js';
 import type { InboundMessage } from '../channels/whatsapp/parse.js';
-import { nextDeliveryDate } from '../domain/delivery-date.js';
+import { istToday } from '../domain/delivery-date.js';
+import { deliverBy } from '../domain/delivery-window.js';
 import { formatPaise } from '../domain/money.js';
 import { normalizeIndianPhone } from '../payments/cashfree/client.js';
 import { buildOrderSummary, orderSummaryWithPayButton, startPayment } from '../orders/checkout.js';
@@ -114,7 +115,7 @@ export async function onOrderFlowSubmit(
     location: locationForPincode(customer.defaultLocation, address.pincode),
     status: 'payment_pending',
     source: 'one_time',
-    deliveryDate: nextDeliveryDate(deps.now(), pin.deliveryWeekday),
+    deliveryDate: deliverBy(istToday(deps.now()), settings.deliveryDaysMax),
   });
   await startPayment(deps, tenant, customer, order, products);
 }

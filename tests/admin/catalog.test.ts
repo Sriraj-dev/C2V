@@ -47,6 +47,18 @@ describe('/admin/products', () => {
     expect(b.product.sortOrder).toBe(0);
   });
 
+  it('deliveryWeekday is optional and can be cleared (backlog #26)', async () => {
+    const res = await send('POST', '/pincodes', { pincode: '560034' });
+    expect(res.status).toBe(201);
+    const { pincode } = (await res.json()) as any;
+    expect(pincode.deliveryWeekday).toBeNull();
+    const set = await send('PATCH', `/pincodes/${pincode.id}`, { deliveryWeekday: 2 });
+    expect(((await set.json()) as any).pincode.deliveryWeekday).toBe(2);
+    const cleared = await send('PATCH', `/pincodes/${pincode.id}`, { deliveryWeekday: null });
+    expect(cleared.status).toBe(200);
+    expect(((await cleared.json()) as any).pincode.deliveryWeekday).toBeNull();
+  });
+
   it('validates bodies', async () => {
     for (const body of [
       { sku: 'bad sku', name: 'x', pricePaise: 1 },

@@ -69,7 +69,7 @@ interface OrderView {
   status: OrderStatus;
   source: 'one_time' | 'subscription';
   subscriptionId: string | null;  // set for subscription orders
-  deliveryDate: string;       // YYYY-MM-DD
+  deliveryDate: string;       // YYYY-MM-DD, the deliver-by date (order day + deliveryDaysMax; backlog #26)
   pincode: string;
   areaName: string | null;    // the vendor's name for this pincode, else the bundled list's (e.g. 'Koramangala'); null if unknown
   address: Address;           // snapshot taken at order time; phone (10 digits) only if the customer typed one
@@ -115,7 +115,7 @@ interface Product {
 interface Pincode {
   id: string;
   pincode: string;                   // 6 digits
-  deliveryWeekday: number;           // 0 = Sunday ... 6 = Saturday
+  deliveryWeekday: number | null;    // vendor's own planning day, 0 = Sunday ... 6 = Saturday; optional, not shown to customers
   note: string | null;
   areaName: string | null;           // e.g. 'Koramangala'; show as "560034 · Koramangala"
   active: boolean;
@@ -146,7 +146,7 @@ interface Partner {
 interface PartnerOrderView {         // what a delivery partner sees: no prices, no payment info
   id: string; orderCode: string;
   status: OrderStatus;               // 'assigned' | 'out_for_delivery' on the list; may differ in action responses
-  deliveryDate: string;
+  deliveryDate: string;              // deliver-by date
   address: Address;
   mapUrl: string | null;
   customerName: string;              // the name on the delivery address
@@ -250,16 +250,16 @@ Limits: `sku` 1-40 characters from `A-Z a-z 0-9 _ -` (stored upper-case, unique 
 (trimmed), `pricePaise` integer 1-10,000,000, `sortOrder` integer within +-1,000,000 (default on create: last, i.e.
 highest + 1), `active` default `true`.
 
-**Pincodes** (delivery areas). `deliveryWeekday`: 0 = Sunday ... 6 = Saturday.
+**Pincodes** (delivery areas). `deliveryWeekday`: optional planning day, 0 = Sunday ... 6 = Saturday, or `null`. Since backlog #26 the bot doesn't use it: customers are told the delivery window instead.
 
 | Method & path | Body | Response |
 |---|---|---|
 | `GET /admin/pincodes` | | `200 { items: Pincode[] }` (sorted by pincode) |
-| `POST /admin/pincodes` | `{ pincode, deliveryWeekday, note?, areaName?, active? }` | `201 { pincode: Pincode }` · 409 `conflict` (already exists for this tenant) |
+| `POST /admin/pincodes` | `{ pincode, deliveryWeekday?, note?, areaName?, active? }` | `201 { pincode: Pincode }` · 409 `conflict` (already exists for this tenant) |
 | `PATCH /admin/pincodes/:id` | any of `{ deliveryWeekday, note, areaName, active }` (the pincode itself can't change; add a new one) | `200 { pincode: Pincode }` · 404 |
 | `GET /admin/areas/search?q=` | | `200 { items: AreaMatch[] }` (at most 20; empty `q` → none) · 400 if `q` is over 60 characters |
 
-`pincode` is 6 digits, first digit 1-9 (spaces are stripped), `deliveryWeekday` an integer 0-6, `note` up to 120
+`pincode` is 6 digits, first digit 1-9 (spaces are stripped), `deliveryWeekday` an integer 0-6 or `null` (default `null`), `note` up to 120
 characters or `null` (empty text becomes `null`), `active` default `true`. `areaName` up to 60 characters (trimmed;
 empty text becomes `null`); **left out on create, it is filled from the bundled area list** (Bangalore, from India
 Post's directory), or `null` when the pincode isn't in it.
