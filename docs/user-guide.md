@@ -36,7 +36,7 @@ its own WhatsApp number, products, delivery areas, Cashfree account and orders. 
    **Pay ₹X** button. The payment link works for **30 minutes** (UPI, cards, netbanking via Cashfree).
    - Problems are explained right away: no items picked, invalid pincode, area not served yet, below the
      minimum order (NutriFarm: ₹90).
-4. **After paying**: "Payment received… your order *NF-XXXXXX* is confirmed and will arrive on <date>."
+4. **After paying**: "Payment received, Thank you! Your order *NF-XXXXXX* is confirmed. Delivery on <date>."
    If the customer has never shared a location, or the saved one was shared for a different pincode than this
    order's address, the bot asks for one (optional) to help the delivery partner. A pin is saved with its pincode,
    so it is only reused for orders to that pincode, and it never moves an open order going to another address.
@@ -68,7 +68,7 @@ after today (ordering on the delivery day itself means next week). Indian time.
    are hidden, that delivery is skipped).
 5. **Skip this delivery:** if the money hasn't been taken yet, the charge is cancelled: "Done. We won't
    charge or deliver on <date>. Your next delivery is on <date>." If it was already taken, the delivery
-   goes ahead and the customer is told to contact the business (support phone, or Help) to cancel it.
+   goes ahead and the customer is told to call the business (a 📞 Call us button, or Help if no support phone is set) to cancel it.
    If the bank is still processing, the customer is told the same. Not tapping means the delivery goes ahead.
 6. **The day before delivery** AutoPay collects the money and the order is confirmed: "Payment of ₹X received for your egg
    subscription. Your order <code> is confirmed for delivery on <date>." It then appears with the vendor's active orders. If collection fails, that delivery is skipped, the customer gets

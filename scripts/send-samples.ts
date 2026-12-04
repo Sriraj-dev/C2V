@@ -1,7 +1,9 @@
 import { parseArgs } from 'node:util';
 import { and, eq } from 'drizzle-orm';
 import { pino } from 'pino';
-import { textMsg, type OutboundMessage } from '../src/channels/whatsapp/builders.js';
+import { ctaUrlMsg, framed, locationRequestMsg, textMsg, type OutboundMessage } from '../src/channels/whatsapp/builders.js';
+import { sendSubscribeFlow } from '../src/bot/subscribe-flow-handler.js';
+import { formatDeliveryDate, frequencyLabel } from '../src/domain/delivery-date.js';
 import { GraphWhatsAppSender, sendAndLog, type WhatsAppSender } from '../src/channels/whatsapp/sender.js';
 import { sendHelp, sendMenu } from '../src/bot/menu.js';
 import { sendMyOrders } from '../src/bot/my-orders.js';
@@ -75,7 +77,7 @@ const SAMPLES: Record<string, (deps: AppDeps, t: TenantConfig, c: Customer) => P
       })),
     } as unknown as OrderWithItems;
     const body = buildOrderSummary(t, order, products);
-    await sendAndLog(deps, t, c, orderSummaryWithPayButton(body, 'https://payments.cashfree.com/links/preview', order.totalPaise), body);
+    await sendAndLog(deps, t, c, orderSummaryWithPayButton(body, 'https://payments.cashfree.com/links/preview', order.totalPaise, t.copy.frames().orderSummary), body);
   },
   no_items: (deps, t, c) => sendText(deps, t, c, t.copy.noItems()),
   bad_pincode: (deps, t, c) => sendText(deps, t, c, t.copy.invalidPincode('56003')),
@@ -88,7 +90,45 @@ const SAMPLES: Record<string, (deps: AppDeps, t: TenantConfig, c: Customer) => P
     const text = t.copy.genericError();
     await sendAndLog(deps, t, c, textMsg(text), text);
   },
+  // Backlog #22 formatting review: every other customer message, with example values.
+  subscribe: sendSubscribeFlow,
+  sub_summary: async (deps, t, c) => {
+    const body = t.copy.subscriptionSummary({
+      lines: [{ name: 'White Eggs – 12 pack', qty: 2, lineTotal: '₹336' }],
+      perDelivery: '₹336',
+      frequency: frequencyLabel('weekly', 3),
+      firstDelivery: sampleDate(deps, 7),
+    });
+    await sendAndLog(deps, t, c, ctaUrlMsg({ body, buttonText: 'Set up AutoPay', url: 'https://payments.cashfree.com/links/preview', ...framed(t.copy.frames().subscriptionSummary) }), body);
+  },
+  confirmed: (deps, t, c) => sendText(deps, t, c, t.copy.orderConfirmed({ orderCode: 'NF-7K3QX9', deliveryDate: sampleDate(deps, 7) })),
+  ask_location: async (deps, t, c) => {
+    const text = t.copy.askLocation();
+    await sendAndLog(deps, t, c, locationRequestMsg(text), text);
+  },
+  location_saved: (deps, t, c) => sendText(deps, t, c, t.copy.locationSaved()),
+  expired: (deps, t, c) => sendText(deps, t, c, t.copy.linkExpired({ orderCode: 'NF-7K3QX9' })),
+  sub_active: (deps, t, c) => sendText(deps, t, c, t.copy.subscriptionActive({ frequency: frequencyLabel('weekly', 3), firstDelivery: sampleDate(deps, 7) })),
+  sub_failed: (deps, t, c) => sendText(deps, t, c, t.copy.subscriptionAuthFailed()),
+  sub_cancelled: (deps, t, c) => sendText(deps, t, c, t.copy.subscriptionCancelled()),
+  skip_done: (deps, t, c) => sendText(deps, t, c, t.copy.skipDone({ date: sampleDate(deps, 7), next: sampleDate(deps, 14) })),
+  skip_paid: (deps, t, c) => sendWithCall(deps, t, c, t.copy.skipAlreadyPaid({ orderCode: 'NF-7K3QX9', canCall: true })),
+  skip_processing: (deps, t, c) => sendWithCall(deps, t, c, t.copy.skipProcessing({ canCall: true })),
+  farm_closed: (deps, t, c) => sendText(deps, t, c, t.copy.farmClosed()),
+  bad_address: (deps, t, c) => sendText(deps, t, c, t.copy.invalidAddress()),
+  bad_phone: (deps, t, c) => sendText(deps, t, c, t.copy.invalidPhone()),
+  bad_email: (deps, t, c) => sendText(deps, t, c, t.copy.invalidEmail()),
+  pending_note: (deps, t, c) => sendText(deps, t, c, t.copy.pendingPaymentNote()),
 };
+
+function sampleDate(deps: AppDeps, days: number): string {
+  return formatDeliveryDate(new Date(deps.now().getTime() + days * 86_400_000).toISOString().slice(0, 10));
+}
+
+async function sendWithCall(deps: AppDeps, t: TenantConfig, c: Customer, text: string): Promise<void> {
+  const digits = ((await getTenantSettings(deps.db, t.id)).supportPhone ?? '').replace(/\D/g, '');
+  await sendAndLog(deps, t, c, ctaUrlMsg({ body: text, buttonText: t.copy.callButton(), url: `tel:+${digits}` }), text);
+}
 
 const { values } = parseArgs({
   options: {

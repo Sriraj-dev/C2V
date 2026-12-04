@@ -1,55 +1,60 @@
 import type { CopyLine, TenantCopy } from '../types.js';
 
+// Formatting (backlog #22): short blocks with blank lines between, *bold* for what matters, a few emojis (the egg
+// emoji sparingly), and headers/footers on messages with buttons (WhatsApp allows them only there).
 const lineText = (l: CopyLine) => `• ${l.name} × ${l.qty} — ${l.lineTotal}`;
-const contactUs = (supportPhone: string | null) =>
-  supportPhone ? `please contact us on ${supportPhone}` : 'please tap *Help* in the menu';
+const AREAS = 'Koramangala, HSR Layout, BTM Layout, Bommanahalli and Marathahalli';
+const toCancel = (canCall: boolean) =>
+  canCall ? 'To cancel it, please give us a call using the button below.' : 'To cancel it, please tap *Help* in the menu.';
 
 export const nutrifarmCopy: TenantCopy = {
-  welcome: (name) =>
-    `Hi${name ? ` ${name}` : ''}! 👋 Welcome to NutriFarm Eggs — fresh farm eggs delivered to your door.`,
-  help: () =>
-    'Need help with an order? Our team is happy to help — reach us using the details below.',
-  menuPrompt: () => 'What would you like to do?',
+  welcome: (name) => `👋 Hi${name ? ` ${name}` : ''}, welcome to *Organic Nutri Farm*!\n\nFarm-fresh eggs, delivered to your door 🚚`,
+  help: (o) =>
+    `We're happy to help with your orders, payments or deliveries.${o.canCall ? '\n\nTap *Call the farm* below to talk to us.' : ''}`,
+  menuPrompt: () => 'What would you like to do today?',
   menuRows: () => ({
     order: 'Pick packs and get them delivered',
     subscribe: 'Regular deliveries, never run out',
     myOrders: 'Track your orders and subscriptions',
     help: 'Talk to the farm',
   }),
+  frames: () => ({
+    menu: { header: 'Organic Nutri Farm', footer: 'Tap Menu to see all options' },
+    help: { header: '🙋 Need help?', footer: 'Organic Nutri Farm' },
+    orderFlow: { header: '🛒 Order fresh eggs', footer: 'Pay securely by UPI, card or netbanking' },
+    subscribeFlow: { header: '🔁 Regular egg delivery', footer: 'Pause or cancel anytime from your UPI app' },
+    orderSummary: { header: '🧾 Your order summary', footer: 'Payment link is valid for 30 minutes' },
+    subscriptionSummary: { header: '🔁 Your subscription', footer: "We'll message you 2 days before each delivery" },
+  }),
+  callButton: () => '📞 Call us',
   orderFlowIntro: () =>
-    'Let\'s get your eggs ordered 🥚 Tap below to pick your packs and delivery address.\n\nWe deliver to Koramangala, HSR Layout, BTM Layout, Bommanahalli and Marathahalli.',
+    `Pick your packs and add your delivery address. It takes less than a minute!\n\n📍 *We deliver to:*\n${AREAS}`,
   subscribeFlowIntro: () =>
-    'Set up a regular delivery 🥚 Tap below to choose your packs, how often (every week, every 2 weeks or every 4 weeks) and your address. You will never run out of eggs again.',
+    "Get fresh eggs on a schedule and never run out.\n\n*How it works:*\n1️⃣ Pick your packs\n2️⃣ Choose how often: every week, 2 weeks or 4 weeks\n3️⃣ Approve UPI AutoPay\n\nWe'll message you *2 days before* each delivery, and you can skip any cycle.",
   subscribeComingSoon: () =>
-    'Weekly subscriptions are under development and coming soon! 🚧 Meanwhile, tap *Order Eggs* in the menu to place a one-time order.',
-  noItems: () => 'It looks like no eggs were selected. Please pick at least one pack and try again.',
-  invalidPincode: (raw) =>
-    `Sorry, "${raw}" doesn't look like a valid 6-digit pincode. Please check and try again.`,
-  notServiceable: (pincode) =>
-    `Sorry, we don't deliver to ${pincode} yet. We deliver to Koramangala, HSR Layout, BTM Layout, Bommanahalli and Marathahalli.`,
-  invalidAddress: () => 'Please enter your name and address and try again.',
+    '🚧 *Subscriptions are coming soon!*\n\nMeanwhile, tap *Order Eggs* in the menu to place a one-time order.',
+  noItems: () => '🙈 *No packs were selected.*\nPlease pick at least one pack and try again.',
+  invalidPincode: (raw) => `⚠️ *"${raw}" isn't a valid pincode.*\nPlease enter a 6-digit pincode and try again.`,
+  notServiceable: (pincode) => `😔 *Sorry, we don't deliver to ${pincode} yet.*\n\n📍 *We deliver to:*\n${AREAS}`,
+  invalidAddress: () => '⚠️ *Name and address are missing.*\nPlease fill them in and try again.',
   invalidPhone: () =>
-    'Please enter a valid 10-digit mobile number so we can send your payment link and reach you for delivery.',
-  belowMinimum: (min) => `Our minimum order is ${min}. Please add a few more packs and try again.`,
+    "⚠️ *That mobile number doesn't look right.*\nPlease enter a 10-digit number so we can reach you for delivery.",
+  belowMinimum: (min) => `🛒 *Our minimum order is ${min}.*\nPlease add a few more packs and try again.`,
   orderSummary: (o) =>
-    `Here is your order *${o.orderCode}*:\n\n${o.lines.map(lineText).join('\n')}\n\n*Total: ${o.total}*\nDelivery: ${o.deliveryDate}\n\nTap *Pay* below. The link is valid for 30 minutes.`,
+    `Order *${o.orderCode}*\n\n${o.lines.map(lineText).join('\n')}\n\n💰 *Total: ${o.total}*\n📅 Delivery: *${o.deliveryDate}*`,
   orderConfirmed: (o) =>
-    `Payment received, thank you! 🎉 Your order *${o.orderCode}* is confirmed and will arrive on ${o.deliveryDate}.`,
-  linkExpired: (o) =>
-    `Your payment link for order *${o.orderCode}* has expired. Tap *Order Eggs* in the menu to order again.`,
+    `✅ *Payment received, Thank you!*\n\nYour order *${o.orderCode}* is confirmed.\n📅 Delivery on *${o.deliveryDate}*`,
+  linkExpired: (o) => `⌛ Your payment link for order *${o.orderCode}* has expired.\n\nTap *Order Eggs* in the menu to order again.`,
   subscriptionSummary: (o) =>
-    `Your egg subscription:\n\n${o.lines.map(lineText).join('\n')}\n\n*${o.perDelivery}* per delivery, ${o.frequency}.\nFirst delivery: ${o.firstDelivery}\n\nTap *Set up AutoPay* below to approve UPI AutoPay. Two days before each delivery we'll message you, and you can skip that delivery.`,
+    `${o.lines.map(lineText).join('\n')}\n\n💰 *${o.perDelivery}* per delivery\n🔁 *${capitalise(o.frequency)}*\n📅 First delivery: *${o.firstDelivery}*\n\nTap *Set up AutoPay* to approve it in your UPI app.`,
   subscriptionActive: (o) =>
-    `Your subscription is active! 🎉 Deliveries ${o.frequency}, starting ${o.firstDelivery}. We'll message you two days before each delivery.`,
-  subscriptionAuthFailed: () =>
-    "AutoPay wasn't set up, so your subscription hasn't started. Tap *Subscribe* in the menu to try again.",
+    `🎉 *Your subscription is active!*\n\n🔁 Deliveries: *${o.frequency}*\n📅 First delivery: *${o.firstDelivery}*\n\nWe'll message you 2 days before each delivery, so you can skip any cycle if needed.`,
+  subscriptionAuthFailed: () => "⚠️ *AutoPay wasn't set up*, so your subscription hasn't started.\n\nTap *Subscribe* in the menu to try again.",
   subscriptionCancelled: () =>
-    'Your egg subscription has been cancelled. No more payments will be collected. Tap *Subscribe* in the menu any time to start again.',
-  skipDone: (o) => `Done. We won't charge or deliver on ${o.date}. Your next delivery is on ${o.next}.`,
-  skipAlreadyPaid: (o) =>
-    `This delivery is already paid and confirmed (order *${o.orderCode}*). To cancel it, ${contactUs(o.supportPhone)}.`,
-  skipProcessing: (o) =>
-    `Your payment for this delivery is already being processed. To cancel it, ${contactUs(o.supportPhone)}.`,
+    'Your subscription has been *cancelled*. No more payments will be collected.\n\nTap *Subscribe* in the menu anytime to start again.',
+  skipDone: (o) => `✅ *Done, this delivery is skipped.*\n\nWe won't charge or deliver on *${o.date}*.\n📅 Your next delivery: *${o.next}*`,
+  skipAlreadyPaid: (o) => `This delivery is already *paid and confirmed* (order *${o.orderCode}*).\n\n${toCancel(o.canCall)}`,
+  skipProcessing: (o) => `Your payment for this delivery is *already being processed*.\n\n${toCancel(o.canCall)}`,
   myOrders: (rows, subs) => {
     if (rows.length === 0 && subs.length === 0) return 'No orders yet. Tap *Order Eggs* in the menu below to place your first order.';
     // One small block per order/subscription, blank line between, so it reads well on a phone.
@@ -62,16 +67,19 @@ export const nutrifarmCopy: TenantCopy = {
       );
     if (subs.length)
       parts.push(
-        ['*Your subscriptions* 🔁', ...subs.map((s) => `🥚 *${s.perDelivery}* ${s.frequency}\nNext delivery: ${s.nextDelivery}`)].join('\n\n'),
+        ['*Your subscriptions* 🔁', ...subs.map((s) => `🔁 *${s.perDelivery}* ${s.frequency}\nNext delivery: ${s.nextDelivery}`)].join('\n\n'),
       );
     return parts.join('\n\n');
   },
-  invalidEmail: () => 'That email doesn\'t look right. Please send it again, like name@example.com.',
-  genericError: () => 'Sorry, something went wrong on our side. Please try again in a moment.',
-  askLocation: () => 'Help our delivery partner find you 📍 — share your location (optional).',
-  locationSaved: () => 'Thanks, your location is saved. ✅',
+  invalidEmail: () => "⚠️ *That email doesn't look right.*\nPlease send it again, like name@example.com.",
+  genericError: () => '😕 *Sorry, something went wrong on our side.*\nPlease try again in a moment.',
+  askLocation: () => '📍 *Help our delivery partner find you*\n\nShare your location so we can reach you easily. (Optional)',
+  locationSaved: () => '✅ Thanks! Your location is saved.',
   pendingPaymentNote: () =>
-    'Already paid but it still shows *Payment pending*? It can take a few minutes to update. If it doesn’t, tap *Help* in the menu and we’ll sort it out.',
-  farmClosed: () =>
-    'Sorry, our farm is currently closed, so we are not taking orders right now. 🙏 Please try again later.',
+    "💡 *Already paid but it still shows Payment pending?*\nIt can take a few minutes to update. If it doesn't, tap *Help* in the menu.",
+  farmClosed: () => "🙏 *Sorry, our farm is currently closed.*\n\nWe're not taking orders right now. Please try again later.",
 };
+
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

@@ -61,7 +61,7 @@ describe('handleInbound', () => {
     );
     await handleInbound(deps, tenant, text());
     expect(wa.sent).toHaveLength(1);
-    expect(interactive(wa.sent[0]!.message).body.text).toContain('Welcome to NutriFarm');
+    expect(interactive(wa.sent[0]!.message).body.text).toContain('welcome to *Organic Nutri Farm*');
   });
 
   it('duplicate delivery -> one reply, markRead once with typing', async () => {
@@ -133,7 +133,7 @@ describe('handleInbound', () => {
     expect(wa.sent).toHaveLength(1);
     const i = interactive(wa.sent[0]!.message);
     expect(i.type).toBe('list');
-    expect(i.body.text).toContain('Welcome to NutriFarm');
+    expect(i.body.text).toContain('welcome to *Organic Nutri Farm*');
     expect(JSON.stringify(wa.sent)).not.toContain('went wrong');
   });
 
@@ -147,8 +147,8 @@ describe('handleInbound', () => {
   it('caption and list body do not repeat the prompt', async () => {
     await handleInbound(deps, tenant, text());
     const caption = (wa.sent[0]!.message as unknown as { image: { caption: string } }).image.caption;
-    expect(caption).not.toContain('What would you like to do?');
-    expect(interactive(wa.sent[1]!.message).body.text).toBe('What would you like to do?');
+    expect(caption).not.toContain('What would you like to do');
+    expect(interactive(wa.sent[1]!.message).body.text).toBe('What would you like to do today?\n\u2800'); // blank line before the footer
   });
 
   it('support phone is normalised to digits', async () => {

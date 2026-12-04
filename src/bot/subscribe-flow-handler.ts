@@ -1,4 +1,4 @@
-import { ctaUrlMsg, flowMsg, textMsg } from '../channels/whatsapp/builders.js';
+import { ctaUrlMsg, flowMsg, framed, textMsg } from '../channels/whatsapp/builders.js';
 import { decodeSubscribeFlowToken, encodeSubscribeFlowToken, orderFlowData } from '../channels/whatsapp/flows.js';
 import type { InboundMessage } from '../channels/whatsapp/parse.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
@@ -54,6 +54,7 @@ export async function sendSubscribeFlow(deps: AppDeps, tenant: TenantConfig, cus
       cta: 'Subscribe',
       screen: 'PRODUCTS',
       data: { ...flowData.data, prefill_email: customer.email ?? '' },
+      ...framed(tenant.copy.frames().subscribeFlow),
       ...(tenant.flows.subscribeFlowDraft ? { mode: 'draft' as const } : {}),
     }),
     body,
@@ -140,6 +141,6 @@ export async function onSubscribeFlowSubmit(
     // Estimate: the real first date is fixed when AutoPay is approved (same rule, later clock).
     firstDelivery: formatDeliveryDate(firstSubscriptionDelivery(deps.now(), pin.deliveryWeekday)),
   });
-  await sendAndLog(deps, tenant, customer, ctaUrlMsg({ body, buttonText: 'Set up AutoPay', url: created.authUrl }), body);
+  await sendAndLog(deps, tenant, customer, ctaUrlMsg({ body, buttonText: 'Set up AutoPay', url: created.authUrl, ...framed(copy.frames().subscriptionSummary) }), body);
   deps.log.info({ tenantId: tenant.id, subscriptionId: created.subscription.id }, 'subscription pending authorisation');
 }

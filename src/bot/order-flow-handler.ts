@@ -1,4 +1,4 @@
-import { flowMsg, textMsg } from '../channels/whatsapp/builders.js';
+import { flowMsg, framed, textMsg } from '../channels/whatsapp/builders.js';
 import { decodeOrderFlowToken, encodeOrderFlowToken, orderFlowData } from '../channels/whatsapp/flows.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
 import { findActivePincode, listActiveProducts, type Product } from '../catalog/catalog-repo.js';
@@ -51,6 +51,7 @@ export async function sendOrderFlow(deps: AppDeps, tenant: TenantConfig, custome
       cta: 'Order now',
       screen: 'PRODUCTS',
       data,
+      ...framed(tenant.copy.frames().orderFlow),
       ...(tenant.flows.orderFlowDraft ? { mode: 'draft' as const } : {}),
     }),
     body,

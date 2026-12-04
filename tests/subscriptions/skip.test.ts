@@ -26,7 +26,8 @@ beforeEach(async () => {
   deps = testDeps({ db, whatsapp: wa, payments: pay, now: () => MON_23_10AM });
 });
 
-const texts = () => wa.sent.map((m) => (m.message as any).text?.body as string | undefined);
+const texts = () => wa.sent.map((m) => ((m.message as any).text?.body ?? (m.message as any).interactive?.body?.text) as string | undefined);
+const callUrl = (i = 0) => (wa.sent[i]!.message as any).interactive?.action?.parameters?.url as string | undefined;
 const cancels = () => pay.calls.filter((x) => x.method === 'cancelCharge');
 const DONE = () => tenant.copy.skipDone({ date: 'Wed, 25 Nov', next: 'Wed, 2 Dec' });
 
@@ -57,8 +58,8 @@ describe('skipCharge', () => {
     expect((await orderOf(db, order.id)).status).toBe('confirmed');
     // Only the already-paid reply: no separate order-confirmed template on a Skip tap.
     expect(wa.sent).toHaveLength(1);
-    expect(texts()).toEqual([tenant.copy.skipAlreadyPaid({ orderCode: order.orderCode, supportPhone: SUPPORT })]);
-    expect(texts()[0]).toContain(SUPPORT);
+    expect(texts()).toEqual([tenant.copy.skipAlreadyPaid({ orderCode: order.orderCode, canCall: true })]);
+    expect(callUrl()).toBe('tel:+919876543210');
   });
 
   it('order already confirmed → already-paid, no Cashfree call', async () => {
@@ -66,7 +67,7 @@ describe('skipCharge', () => {
     await db.update(orders).set({ status: 'confirmed' }).where(eq(orders.id, order.id));
     await skipCharge(deps, tenant, c, payment.id);
     expect(pay.calls).toHaveLength(0);
-    expect(texts()).toEqual([tenant.copy.skipAlreadyPaid({ orderCode: order.orderCode, supportPhone: SUPPORT })]);
+    expect(texts()).toEqual([tenant.copy.skipAlreadyPaid({ orderCode: order.orderCode, canCall: true })]);
   });
 
   it('cancel refused while the bank is processing → processing text, nothing changed', async () => {
@@ -76,7 +77,7 @@ describe('skipCharge', () => {
     await skipCharge(deps, tenant, c, payment.id);
     expect(await paymentStatus(db, payment.id)).toBe('created');
     expect((await orderOf(db, order.id)).status).toBe('payment_pending');
-    expect(texts()).toEqual([tenant.copy.skipProcessing({ supportPhone: SUPPORT })]);
+    expect(texts()).toEqual([tenant.copy.skipProcessing({ canCall: true })]);
   });
 
   it('no support phone set → points to Help', async () => {
@@ -86,6 +87,7 @@ describe('skipCharge', () => {
     pay.refuseCancelCharge = new Error('in progress');
     await skipCharge(deps, tenant, c, payment.id);
     expect(texts()[0]).toContain('*Help*');
+    expect(callUrl()).toBeUndefined();
   });
 
   it('skip on a failed charge (UPI retries pending) → retries cancelled, order cancelled', async () => {
@@ -106,7 +108,7 @@ describe('skipCharge', () => {
     expect(pay.calls).toHaveLength(0);
     expect(await paymentStatus(db, payment.id)).toBe('created');
     expect(wa.sent).toHaveLength(1);
-    expect(texts()[0]).toBeUndefined(); // the menu is an interactive message
+    expect((wa.sent[0]!.message as any).interactive.type).toBe('list'); // the menu
   });
 
   it('the template quick reply reaches skip through the router', async () => {

@@ -1,7 +1,7 @@
 import { and, eq, inArray, notInArray } from 'drizzle-orm';
 import { errInfo } from '../bot/log.js';
 import { sendMenu } from '../bot/menu.js';
-import { templateMsg, textMsg } from '../channels/whatsapp/builders.js';
+import { ctaUrlMsg, templateMsg, textMsg } from '../channels/whatsapp/builders.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
 import { CHARGE_FAILED_TEMPLATE, SUB_ORDER_CONFIRMED_TEMPLATE, SUBSCRIPTION_TEMPLATE_LANG } from '../channels/whatsapp/templates.js';
 import type { Customer } from '../customers/customer-repo.js';
@@ -172,9 +172,16 @@ export async function skipCharge(deps: AppDeps, tenant: TenantConfig, customer: 
 
   const d = payment.forDeliveryDate!;
   const reply = (text: string) => sendAndLog(deps, tenant, customer, textMsg(text), text);
+  // Late skip: the customer has to call to cancel, so give a call button when a support phone is set.
+  const digits = (supportPhone ?? '').replace(/\D/g, '');
+  const canCall = digits.length >= 10;
+  const replyWithCall = (text: string) =>
+    canCall
+      ? sendAndLog(deps, tenant, customer, ctaUrlMsg({ body: text, buttonText: tenant.copy.callButton(), url: `tel:+${digits}` }), text)
+      : reply(text);
   const done = () =>
     reply(tenant.copy.skipDone({ date: formatDeliveryDate(d), next: formatDeliveryDate(sub.nextDeliveryDate ?? addDays(d, frequencyStepDays(sub.frequency))) }));
-  const alreadyPaid = () => reply(tenant.copy.skipAlreadyPaid({ orderCode: order?.orderCode ?? '-', supportPhone }));
+  const alreadyPaid = () => replyWithCall(tenant.copy.skipAlreadyPaid({ orderCode: order?.orderCode ?? '-', canCall }));
 
   if (payment.status === 'cancelled') return void (await done());
   if (payment.status === 'paid' || payment.status === 'refunded' || (order && PAID_ORDER_STATUSES.has(order.status))) {
@@ -197,5 +204,5 @@ export async function skipCharge(deps: AppDeps, tenant: TenantConfig, customer: 
     await applyChargeStatus(deps, tenant, payment, status, { notify: false });
     return void (await alreadyPaid());
   }
-  await reply(tenant.copy.skipProcessing({ supportPhone }));
+  await replyWithCall(tenant.copy.skipProcessing({ canCall }));
 }

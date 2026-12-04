@@ -1,4 +1,4 @@
-import { imageMsg, listMsg, textMsg, ctaUrlMsg } from '../channels/whatsapp/builders.js';
+import { ctaUrlMsg, framed, imageMsg, listMsg, textMsg } from '../channels/whatsapp/builders.js';
 import { errInfo } from './log.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
 import type { Customer } from '../customers/customer-repo.js';
@@ -35,6 +35,7 @@ export async function sendMenu(deps: AppDeps, tenant: TenantConfig, customer: Cu
     listMsg({
       body,
       buttonText: 'Menu',
+      ...framed(copy.frames().menu),
       sections: [
         {
           rows: [
@@ -52,14 +53,15 @@ export async function sendMenu(deps: AppDeps, tenant: TenantConfig, customer: Cu
 
 export async function sendHelp(deps: AppDeps, tenant: TenantConfig, customer: Customer): Promise<void> {
   const settings = await getTenantSettings(deps.db, tenant.id);
-  const body = tenant.copy.help();
   const digits = (settings.supportPhone ?? '').replace(/\D/g, '');
-  if (digits.length >= 10) {
+  const canCall = digits.length >= 10;
+  const body = tenant.copy.help({ canCall });
+  if (canCall) {
     await sendAndLog(
       deps,
       tenant,
       customer,
-      ctaUrlMsg({ body, buttonText: 'Call the farm', url: `tel:+${digits}` }),
+      ctaUrlMsg({ body, buttonText: 'Call the farm', url: `tel:+${digits}`, ...framed(tenant.copy.frames().help) }),
       body,
     );
     return;

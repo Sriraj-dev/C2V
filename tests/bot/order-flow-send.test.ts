@@ -32,6 +32,8 @@ describe('sendOrderFlow', () => {
     const params = (wa.sent[0]!.message as any).interactive.action.parameters;
     expect(params.flow_id).toBe(tenant.flows.orderFlowId);
     expect(params.flow_cta).toBe('Order now');
+    expect((wa.sent[0]!.message as any).interactive.header).toEqual({ type: 'text', text: '🛒 Order fresh eggs' });
+    expect((wa.sent[0]!.message as any).interactive.footer.text).toContain('UPI');
     expect(params.flow_token.startsWith(`order:${customer.id}:`)).toBe(true);
     expect(decodeOrderFlowToken(params.flow_token)?.slotMap['1']).toBe(p1.id);
     const { screen, data } = params.flow_action_payload;

@@ -1,5 +1,5 @@
 import { and, eq, ne } from 'drizzle-orm';
-import { ctaUrlMsg, locationRequestMsg, textMsg, type OutboundMessage } from '../channels/whatsapp/builders.js';
+import { ctaUrlMsg, framed, locationRequestMsg, textMsg, type OutboundMessage } from '../channels/whatsapp/builders.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
 import type { Product } from '../catalog/catalog-repo.js';
 import type { Customer } from '../customers/customer-repo.js';
@@ -28,8 +28,13 @@ export function buildOrderSummary(tenant: TenantConfig, order: OrderWithItems, p
 }
 
 /** Summary with the Pay button, e.g. 'Pay ₹570' (cta_url button text is capped at 20 chars). */
-export function orderSummaryWithPayButton(body: string, payUrl: string, totalPaise: number): OutboundMessage {
-  return ctaUrlMsg({ body, buttonText: `Pay ${formatPaise(totalPaise)}`, url: payUrl });
+export function orderSummaryWithPayButton(
+  body: string,
+  payUrl: string,
+  totalPaise: number,
+  frame?: { header?: string; footer?: string },
+): OutboundMessage {
+  return ctaUrlMsg({ body, buttonText: `Pay ${formatPaise(totalPaise)}`, url: payUrl, ...framed(frame) });
 }
 
 const MS_PER_MINUTE = 60_000;
@@ -76,7 +81,7 @@ export async function startPayment(
     linkUrl: link.url,
   });
   const body = buildOrderSummary(tenant, order, products);
-  await sendAndLog(deps, tenant, customer, orderSummaryWithPayButton(body, link.url, order.totalPaise), body);
+  await sendAndLog(deps, tenant, customer, orderSummaryWithPayButton(body, link.url, order.totalPaise, tenant.copy.frames().orderSummary), body);
 }
 
 export type ConfirmResult = 'confirmed' | 'already' | 'not_paid' | 'amount_mismatch' | 'paid_after_close';

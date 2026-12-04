@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sendSubscribeFlow } from '../../src/bot/subscribe-flow-handler.js';
+import { FOOTER_GAP } from '../../src/channels/whatsapp/builders.js';
 import { decodeSubscribeFlowToken } from '../../src/channels/whatsapp/flows.js';
 import type { Db } from '../../src/db/client.js';
 import type { AppDeps } from '../../src/deps.js';
@@ -42,7 +43,7 @@ describe('sendSubscribeFlow', () => {
     expect(data.prefill_name).toBe('Asha');
     expect(data.prefill_email).toBe('asha@example.com');
     expect(data.ask_phone).toBe(false);
-    expect((wa.sent[0]!.message as any).interactive.body.text).toBe(tenant.copy.subscribeFlowIntro());
+    expect((wa.sent[0]!.message as any).interactive.body.text).toBe(tenant.copy.subscribeFlowIntro() + FOOTER_GAP);
   });
 
   it('a BSUID-only customer is asked for a phone; no email → empty prefill', async () => {

@@ -53,7 +53,8 @@ describe('builders: shapes', () => {
             ],
           },
           "body": {
-            "text": "Pick",
+            "text": "Pick
+      ⠀",
           },
           "footer": {
             "text": "Foot",
@@ -81,7 +82,8 @@ describe('builders: shapes', () => {
             },
           },
           "body": {
-            "text": "Pay",
+            "text": "Pay
+      ⠀",
           },
           "footer": {
             "text": "f",
@@ -203,7 +205,8 @@ describe('builders: shapes', () => {
             ],
           },
           "body": {
-            "text": "Choose",
+            "text": "Choose
+      ⠀",
           },
           "footer": {
             "text": "F",

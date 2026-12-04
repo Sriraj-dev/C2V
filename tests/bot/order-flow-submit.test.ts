@@ -87,9 +87,7 @@ describe('onOrderFlowSubmit', () => {
       }
       expect(wa.sent.map((_, i) => text(i))).toEqual(Array(6).fill(tenant.copy.invalidPhone()));
       expect(await orderCount()).toBe(0);
-      expect(tenant.copy.invalidPhone()).toBe(
-        'Please enter a valid 10-digit mobile number so we can send your payment link and reach you for delivery.',
-      );
+      expect(tenant.copy.invalidPhone()).toContain('10-digit number');
     });
 
     it('+91 98765-43210 -> link created with the phone, address.phone normalised and saved as default', async () => {

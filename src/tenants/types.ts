@@ -5,12 +5,22 @@ export interface CopyLine {
   lineTotal: string;
 }
 
+export interface MessageFrame {
+  header?: string;
+  footer?: string;
+}
+
 /** All customer-facing text for a tenant. Money and dates are passed in already formatted. */
 export interface TenantCopy {
   welcome(name: string | null): string;
-  help(): string;
+  /** `canCall`: a support phone is set, so the message has a call button. */
+  help(o: { canCall: boolean }): string;
   menuPrompt(): string;
   menuRows(): { order: string; subscribe: string; myOrders: string; help: string };
+  /** Header/footer for messages that have buttons (WhatsApp allows them only there); plain text, max 60 chars each. */
+  frames(): Record<'menu' | 'help' | 'orderFlow' | 'subscribeFlow' | 'orderSummary' | 'subscriptionSummary', MessageFrame>;
+  /** Text of the call button under the late-skip replies (max 20 chars). */
+  callButton(): string;
   orderFlowIntro(): string;
   subscribeFlowIntro(): string;
   /** Reply to the Subscribe menu item while subscriptions are not available. */
@@ -38,10 +48,10 @@ export interface TenantCopy {
   /** Subscription cancelled (by the vendor or from the customer's UPI app). */
   subscriptionCancelled(): string;
   skipDone(o: { date: string; next: string }): string;
-  /** Skip tapped after the charge was collected. `supportPhone` null → point to Help. */
-  skipAlreadyPaid(o: { orderCode: string; supportPhone: string | null }): string;
+  /** Skip tapped after the charge was collected. `canCall` false (no support phone) → point to Help. */
+  skipAlreadyPaid(o: { orderCode: string; canCall: boolean }): string;
   /** Skip tapped while the bank is processing the charge. */
-  skipProcessing(o: { supportPhone: string | null }): string;
+  skipProcessing(o: { canCall: boolean }): string;
   myOrders(
     rows: { orderCode: string; status: string; deliveryDate: string; total: string }[],
     subs: { perDelivery: string; frequency: string; nextDelivery: string }[],

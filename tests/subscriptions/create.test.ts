@@ -84,8 +84,10 @@ describe('onSubscribeFlowSubmit', () => {
     expect(msg.interactive.action.parameters.display_text).toBe('Set up AutoPay');
     expect(msg.interactive.action.parameters.url).toBe(`https://bot.test/subscribe/${s!.authToken}`);
     const body = msg.interactive.body.text as string;
-    expect(body).toContain('*₹630* per delivery, every 2 weeks on Wednesday.');
-    expect(body).toContain('First delivery: Wed, 18 Nov');
+    expect(body).toContain('💰 *₹630* per delivery\n🔁 *Every 2 weeks on Wednesday*');
+    expect(body).toContain('First delivery: *Wed, 18 Nov*');
+    expect(msg.interactive.header).toEqual({ type: 'text', text: '🔁 Your subscription' });
+    expect(msg.interactive.footer.text).toContain('2 days before');
 
     const [cust] = await db.select().from(customers).where(eq(customers.id, c.id));
     expect(cust!.email).toBe('asha@example.com');

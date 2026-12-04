@@ -8,7 +8,8 @@ describe('nutrifarm copy', () => {
     const outs = [
       c.welcome('Asha'),
       c.welcome(null),
-      c.help(),
+      c.help({ canCall: true }),
+      c.help({ canCall: false }),
       c.orderFlowIntro(),
       c.subscribeFlowIntro(),
       c.subscribeComingSoon(),
@@ -34,48 +35,56 @@ describe('nutrifarm copy', () => {
     ];
     for (const o of outs) expect(o.trim().length).toBeGreaterThan(0);
   });
-  it('orderSummary ends with the pay line; orderFlowIntro lists areas', () => {
-    expect(c.orderSummary({ orderCode: 'X', lines, total: '₹1', deliveryDate: 'd' })).toMatch(
-      /Tap \*Pay\* below\. The link is valid for 30 minutes\.$/,
+  it('orderSummary shows total and date; link validity is in its footer; orderFlowIntro lists areas', () => {
+    expect(c.orderSummary({ orderCode: 'X', lines, total: '₹1', deliveryDate: 'd' })).toBe(
+      'Order *X*\n\n• White Eggs – 6 pack × 2 — ₹180\n\n💰 *Total: ₹1*\n📅 Delivery: *d*',
     );
+    expect(c.frames().orderSummary.footer).toBe('Payment link is valid for 30 minutes');
     expect(c.orderFlowIntro()).toContain(
-      'We deliver to Koramangala, HSR Layout, BTM Layout, Bommanahalli and Marathahalli.',
+      '📍 *We deliver to:*\nKoramangala, HSR Layout, BTM Layout, Bommanahalli and Marathahalli',
     );
   });
 });
 
 it('linkExpired text is exact', () => {
   expect(c.linkExpired({ orderCode: 'NF-ABC234' })).toBe(
-    'Your payment link for order *NF-ABC234* has expired. Tap *Order Eggs* in the menu to order again.',
+    '⌛ Your payment link for order *NF-ABC234* has expired.\n\nTap *Order Eggs* in the menu to order again.',
   );
 });
 
 describe('subscription copy', () => {
   it('summary and active name the frequency', () => {
     const sum = c.subscriptionSummary({ lines, perDelivery: '₹258', frequency: 'every 2 weeks on Wednesday', firstDelivery: 'Wed, 25 Nov' });
-    expect(sum).toContain('*₹258* per delivery, every 2 weeks on Wednesday.');
-    expect(sum).toContain('First delivery: Wed, 25 Nov');
+    expect(sum).toContain('💰 *₹258* per delivery\n🔁 *Every 2 weeks on Wednesday*');
+    expect(sum).toContain('First delivery: *Wed, 25 Nov*');
     expect(sum).toContain('Set up AutoPay');
     expect(c.subscriptionActive({ firstDelivery: 'Wed, 25 Nov', frequency: 'every 2 weeks on Wednesday' })).toContain('Wed, 25 Nov');
   });
   it('skip replies', () => {
     expect(c.skipDone({ date: 'Wed, 25 Nov', next: 'Wed, 2 Dec' })).toBe(
-      "Done. We won't charge or deliver on Wed, 25 Nov. Your next delivery is on Wed, 2 Dec.",
+      "✅ *Done, this delivery is skipped.*\n\nWe won't charge or deliver on *Wed, 25 Nov*.\n📅 Your next delivery: *Wed, 2 Dec*",
     );
-    expect(c.skipAlreadyPaid({ orderCode: 'NF-ABC234', supportPhone: '+91 98000 00001' })).toBe(
-      'This delivery is already paid and confirmed (order *NF-ABC234*). To cancel it, please contact us on +91 98000 00001.',
+    expect(c.skipAlreadyPaid({ orderCode: 'NF-ABC234', canCall: true })).toBe(
+      'This delivery is already *paid and confirmed* (order *NF-ABC234*).\n\nTo cancel it, please give us a call using the button below.',
     );
-    expect(c.skipAlreadyPaid({ orderCode: 'NF-ABC234', supportPhone: null })).toBe(
-      'This delivery is already paid and confirmed (order *NF-ABC234*). To cancel it, please tap *Help* in the menu.',
-    );
-    expect(c.skipProcessing({ supportPhone: '+91 98000 00001' })).toBe(
-      'Your payment for this delivery is already being processed. To cancel it, please contact us on +91 98000 00001.',
-    );
-    expect(c.skipProcessing({ supportPhone: null })).toContain('tap *Help* in the menu');
+    expect(c.skipAlreadyPaid({ orderCode: 'NF-ABC234', canCall: false })).toContain('please tap *Help* in the menu');
+    expect(c.skipProcessing({ canCall: true })).toContain('button below');
+    expect(c.skipProcessing({ canCall: false })).toContain('tap *Help* in the menu');
+  });
+  it('help mentions the call button only when there is one', () => {
+    expect(c.help({ canCall: true })).toContain('*Call the farm*');
+    expect(c.help({ canCall: false })).not.toContain('Call the farm');
+  });
+  it('frames fit WhatsApp limits (header/footer ≤ 60, call button ≤ 20)', () => {
+    for (const f of Object.values(c.frames())) {
+      expect((f.header ?? '').length).toBeLessThanOrEqual(60);
+      expect((f.footer ?? '').length).toBeLessThanOrEqual(60);
+    }
+    expect(c.callButton().length).toBeLessThanOrEqual(20);
   });
   it('my orders lists subscriptions with the frequency', () => {
     expect(c.myOrders([], [{ perDelivery: '₹258', frequency: 'every 2 weeks on Wednesday', nextDelivery: 'Wed, 2 Dec' }])).toContain(
-      '🥚 *₹258* every 2 weeks on Wednesday\nNext delivery: Wed, 2 Dec',
+      '🔁 *₹258* every 2 weeks on Wednesday\nNext delivery: Wed, 2 Dec',
     );
   });
 });

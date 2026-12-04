@@ -8,6 +8,11 @@ export type OutboundMessage = { type: string } & Record<string, unknown>;
 
 export type Header = { type: 'text'; text: string } | { type: 'image'; link: string };
 
+/** A tenant copy frame (text header + footer) as builder options. */
+export function framed(f: { header?: string; footer?: string } | undefined): { header?: Header; footer?: string } {
+  return { ...(f?.header ? { header: { type: 'text' as const, text: f.header } } : {}), ...(f?.footer ? { footer: f.footer } : {}) };
+}
+
 const LIMITS = {
   text: 4096,
   interactiveBody: 1024,
@@ -33,10 +38,17 @@ function nonEmpty(what: string, value: string): void {
   if (value.trim().length === 0) throw new Error(`${what} must not be empty`);
 }
 
-function interactiveBody(body: string): { text: string } {
+/**
+ * WhatsApp trims trailing blank lines, so a footer sits right under the body. When there is a footer, end the body
+ * with a line holding only U+2800 (an invisible character WhatsApp keeps) to leave a blank line before it (user, 2026-12-04).
+ */
+export const FOOTER_GAP = '\n\u2800';
+
+function interactiveBody(body: string, footer?: string): { text: string } {
   nonEmpty('body', body);
-  max('interactive body', body, LIMITS.interactiveBody);
-  return { text: body };
+  const text = footer ? `${body}${FOOTER_GAP}` : body;
+  max('interactive body', text, LIMITS.interactiveBody);
+  return { text };
 }
 
 function headerOf(h: Header | undefined): { header: Record<string, unknown> } | Record<string, never> {
@@ -97,7 +109,7 @@ export function replyButtonsMsg(
     interactive: {
       type: 'button',
       ...headerOf(opts.header),
-      body: interactiveBody(body),
+      body: interactiveBody(body, opts.footer),
       ...footerOf(opts.footer),
       action: { buttons: buttons.map((b) => ({ type: 'reply', reply: { id: b.id, title: b.title } })) },
     },
@@ -119,7 +131,7 @@ export function ctaUrlMsg(args: {
     interactive: {
       type: 'cta_url',
       ...headerOf(args.header),
-      body: interactiveBody(args.body),
+      body: interactiveBody(args.body, args.footer),
       ...footerOf(args.footer),
       action: { name: 'cta_url', parameters: { display_text: args.buttonText, url: args.url } },
     },
@@ -135,6 +147,8 @@ export function flowMsg(args: {
   data: Record<string, unknown>;
   /** 'draft' sends an unpublished Flow (testing only; works for the WABA's own testers). */
   mode?: 'draft';
+  header?: Header;
+  footer?: string;
 }): OutboundMessage {
   nonEmpty('flow cta', args.cta);
   max('flow cta', args.cta, LIMITS.flowCta);
@@ -142,7 +156,9 @@ export function flowMsg(args: {
     type: 'interactive',
     interactive: {
       type: 'flow',
-      body: interactiveBody(args.body),
+      ...headerOf(args.header),
+      body: interactiveBody(args.body, args.footer),
+      ...footerOf(args.footer),
       action: {
         name: 'flow',
         parameters: {
@@ -224,7 +240,7 @@ export function listMsg(args: {
     interactive: {
       type: 'list',
       ...headerOf(args.header),
-      body: interactiveBody(args.body),
+      body: interactiveBody(args.body, args.footer),
       ...footerOf(args.footer),
       action: {
         button: args.buttonText,
