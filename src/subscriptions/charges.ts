@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNull, lte } from 'drizzle-orm';
+import { and, desc, eq, isNull, lte } from 'drizzle-orm';
 import { errInfo } from '../bot/log.js';
 import { templateMsg } from '../channels/whatsapp/builders.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
@@ -13,6 +13,7 @@ import { formatPaise } from '../domain/money.js';
 import { createOrder } from '../orders/order-service.js';
 import { getTenantSettings } from '../tenants/settings-repo.js';
 import type { TenantConfig } from '../tenants/types.js';
+import { onChargeResult } from './charge-results.js';
 import { settleCycleSafely } from './cycle.js';
 
 /** Attempts per Cashfree call within one run, and the waits between them (spec §10 "Charging"). */
@@ -55,7 +56,10 @@ export async function raiseDueCharges(deps: AppDeps, tenant: TenantConfig, opts:
     .select({ id: subscriptions.id })
     .from(subscriptions)
     .where(and(eq(subscriptions.tenantId, tenant.id), eq(subscriptions.status, 'active'), isNull(subscriptions.nextOrderDate)));
-  for (const w of waiting) await settleCycleSafely(deps, tenant, w.id);
+  for (const w of waiting) {
+    await recheckStaleCharge(deps, tenant, w.id, today);
+    await settleCycleSafely(deps, tenant, w.id);
+  }
 
   const due = await deps.db
     .select()
@@ -206,6 +210,40 @@ export async function raiseNextCharge(
     deps.log.error({ ...log, err: errInfo(err) }, 'upcoming charge message failed');
   }
   return 'raised';
+}
+
+/**
+ * A charge still `created` the day after its charge day has missed its result webhook: ask Cashfree (the result is
+ * applied as if the webhook came), so a lost webhook can't leave the subscription waiting forever.
+ */
+async function recheckStaleCharge(deps: AppDeps, tenant: TenantConfig, subscriptionId: string, today: string): Promise<void> {
+  const [p] = await deps.db
+    .select()
+    .from(payments)
+    .where(and(eq(payments.subscriptionId, subscriptionId), eq(payments.kind, 'subscription_charge')))
+    .orderBy(desc(payments.forDeliveryDate), desc(payments.createdAt))
+    .limit(1);
+  // Order day R, charge day R+1: re-check from R+2.
+  if (!p || p.status !== 'created' || !p.forDeliveryDate || addDays(p.forDeliveryDate, 2) > today) return;
+  try {
+    await onChargeResult(deps, tenant, subscriptionId, p.providerRef);
+  } catch (err) {
+    deps.log.error({ tenantId: tenant.id, subscriptionId, paymentId: p.id, err: errInfo(err) }, 'stale charge re-check failed');
+  }
+}
+
+/**
+ * After an event that ends a cycle (e.g. out for delivery marked late): settle it, and if the next order date is
+ * already today, run that cycle now instead of waiting for the next morning's job. The raise runs in the
+ * background so the caller (a vendor's status change) isn't held up by Cashfree retries.
+ */
+export async function settleAndRaiseIfDue(deps: AppDeps, tenant: TenantConfig, subscriptionId: string): Promise<void> {
+  const next = await settleCycleSafely(deps, tenant, subscriptionId);
+  if (!next || next > istToday(deps.now())) return;
+  void (async () => {
+    const [sub] = await deps.db.select().from(subscriptions).where(eq(subscriptions.id, subscriptionId)).limit(1);
+    if (sub) await raiseNextCharge(deps, tenant, sub);
+  })().catch((err) => deps.log.error({ tenantId: tenant.id, subscriptionId, err: errInfo(err) }, 'same-day raise after settle failed; daily run retries'));
 }
 
 /** Moves next_order_date from `from` to `to` (null = cycle in progress), only if it is still `from`. True if moved. */

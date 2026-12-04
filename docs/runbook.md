@@ -96,7 +96,7 @@ All commands assume `gcloud config set project <PROJECT_ID>`.
 
 ## 6a. Daily subscription charge job
 
-`POST /jobs/subscription-charges` raises the charges for deliveries two days ahead, creates the upcoming orders and sends the upcoming message. It runs once a day at 09:00 IST and is safe to re-run (a delivery is never charged twice).
+`POST /jobs/subscription-charges` settles finished subscription cycles (re-checking charges whose result never arrived), then creates the orders due today, raises their charges for tomorrow and sends the upcoming message. It runs once a day at 09:00 IST and is safe to re-run (a delivery is never charged twice).
 
 1. Enable the API (once): `gcloud services enable cloudscheduler.googleapis.com`.
 2. Create the job (Cloud Scheduler uses the time zone given, so no UTC conversion):

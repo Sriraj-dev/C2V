@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { eq } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../../src/db/client.js';
-import { deliveryPartners, orders, subscriptions } from '../../src/db/schema.js';
+import { deliveryPartners, orders, payments, subscriptions, tenants } from '../../src/db/schema.js';
 import type { AppDeps } from '../../src/deps.js';
 import { updateStatus } from '../../src/orders/order-status.js';
 import { onChargeResult, skipCharge } from '../../src/subscriptions/charge-results.js';
@@ -151,6 +151,38 @@ describe('settleCycle (spec §11)', () => {
     day('2026-11-28');
     expect(await raiseDueCharges(deps, tenant, { sleep: async () => {} })).toEqual({ raised: 1, skipped: 0, failed: 0 });
     expect(await db.select().from(orders)).toHaveLength(2);
+    expect(await nextOf(s.id)).toBeNull();
+  });
+});
+
+describe('review fixes', () => {
+  it('a settle that lands on today raises the order straight away, not next morning (wide window)', async () => {
+    const { s, order } = await paidCycle();
+    await db.update(tenants).set({ deliveryDaysMax: 7 }); // weekly: next = anchor + 7 - 8 = yesterday → today
+    const [partner] = await db.insert(deliveryPartners).values({ tenantId: 'test', name: 'Ravi', phone: '919800000000' } as any).returning();
+    await updateStatus(deps, tenant, order.id, 'assigned', { partnerId: partner!.id });
+    day('2026-11-26');
+    await updateStatus(deps, tenant, order.id, 'out_for_delivery');
+    await vi.waitFor(async () => expect(await db.select().from(orders)).toHaveLength(2));
+    expect(await nextOf(s.id)).toBeNull();
+  });
+
+  it('a charge whose result webhook was lost is re-checked by the daily run, then the cycle goes on', async () => {
+    const { s, payment, order } = await raisedCharge(db, deps, tenant, pay, wa); // charge day 24 Nov
+    pay.charges.set(payment.providerRef, 'SUCCESS');
+    day('2026-11-24');
+    await raiseDueCharges(deps, tenant, { sleep: async () => {} });
+    expect((await db.select().from(payments).where(eq(payments.id, payment.id)))[0]!.status).toBe('created');
+    day('2026-11-25');
+    await raiseDueCharges(deps, tenant, { sleep: async () => {} });
+    expect((await db.select().from(payments).where(eq(payments.id, payment.id)))[0]!.status).toBe('paid');
+    expect((await db.select().from(orders).where(eq(orders.id, order.id)))[0]!.status).toBe('confirmed');
+    expect(await nextOf(s.id)).toBeNull(); // paid, waiting for delivery
+  });
+
+  it('skip after the charge was collected does not end the cycle', async () => {
+    const { s, c, payment } = await paidCycle();
+    await skipCharge(deps, tenant, c as any, payment.providerRef);
     expect(await nextOf(s.id)).toBeNull();
   });
 });

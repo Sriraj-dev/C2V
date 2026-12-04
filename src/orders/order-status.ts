@@ -9,7 +9,7 @@ import {
 } from '../channels/whatsapp/templates.js';
 import { errInfo } from '../bot/log.js';
 import { customers, deliveryPartners, orders, payments } from '../db/schema.js';
-import { settleCycleSafely } from '../subscriptions/cycle.js';
+import { settleAndRaiseIfDue } from '../subscriptions/charges.js';
 import type { Db } from '../db/client.js';
 import type { AppDeps } from '../deps.js';
 import type { Payment } from '../payments/payment-repo.js';
@@ -132,7 +132,7 @@ export async function updateStatus(
   const updated = rows[0]!;
   // Spec §11: out for delivery / delivered / cancelled ends a subscription cycle and sets the next order date.
   if (updated.subscriptionId && (to === 'out_for_delivery' || to === 'delivered' || to === 'cancelled')) {
-    await settleCycleSafely(deps, tenant, updated.subscriptionId);
+    await settleAndRaiseIfDue(deps, tenant, updated.subscriptionId);
   }
   if (to !== 'delivered' && to !== 'out_for_delivery') return { order: updated, notified: true };
 

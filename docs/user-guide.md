@@ -189,7 +189,7 @@ Meta and Cashfree call them automatically.
 | `POST /webhooks/whatsapp` | Meta | Delivers customer messages, button taps, order-form submissions and locations. The service works out which client from the WhatsApp number that received the message |
 | `POST /webhooks/cashfree` | Cashfree | Payment updates (paid, expired) and subscription updates (AutoPay approved or cancelled, charge collected, failed or cancelled). The service works out which client from the payment or subscription, and checks Cashfree's signature with that client's key |
 | `GET /subscribe/<token>` | The customer's browser (from **Set up AutoPay**) | Opens Cashfree's AutoPay approval for that subscription; the link stops working once approved |
-| `POST /jobs/subscription-charges` | Google Cloud Scheduler, daily 09:00 IST | Raises the charges for deliveries two days ahead and sends the upcoming messages; needs the jobs secret |
+| `POST /jobs/subscription-charges` | Google Cloud Scheduler, daily 09:00 IST | Creates the subscription orders due today, charges them for tomorrow and sends the upcoming messages; needs the jobs secret |
 
 Unsigned or invalid requests are rejected. Duplicate deliveries from Meta or Cashfree are handled safely.
 
