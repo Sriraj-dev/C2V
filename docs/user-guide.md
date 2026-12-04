@@ -39,7 +39,7 @@ its own WhatsApp number, products, delivery areas, Cashfree account and orders. 
 4. **After paying**: "Payment received… your order *NF-XXXXXX* is confirmed and will arrive on <date>."
    If the customer has never shared a location, the bot asks for one (optional) to help the delivery partner.
 5. **If the link expires unpaid**: the customer is told the link expired and to order again from the menu.
-6. **My Orders** shows the last 5 orders with status (*Payment pending, Confirmed, Assigned, Out for
+6. **My Orders** shows the last 3 orders with status (*Payment pending, Confirmed, Assigned, Out for
    delivery, Delivered, Cancelled*) and any active subscriptions (amount, how often, next delivery). A
    pending one-time order includes a note: if already paid, it can take a few minutes; otherwise tap Help.
    An upcoming subscription order shows *Upcoming · payment tomorrow* (or *today* on the collection day).

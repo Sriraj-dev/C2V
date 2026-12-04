@@ -11,6 +11,9 @@ import { getTenantSettings } from '../tenants/settings-repo.js';
 import type { TenantConfig } from '../tenants/types.js';
 import { sendMenu } from './menu.js';
 
+/** Recent orders shown in My Orders (client, backlog #25); active subscriptions are listed as well. */
+export const MY_ORDERS_LIMIT = 3;
+
 const LABELS: Record<string, string> = {
   payment_pending: 'Payment pending',
   confirmed: 'Confirmed',
@@ -33,12 +36,12 @@ export function upcomingLabel(deliveryDate: string, today: string): string {
 }
 
 /**
- * Last 5 orders (pending-payment included, so a customer who thinks they paid still sees the order;
+ * Last 3 orders (pending-payment included, so a customer who thinks they paid still sees the order;
  * expired/failed hidden) plus active subscriptions. Empty -> prompt, then the menu.
  */
 export async function sendMyOrders(deps: AppDeps, tenant: TenantConfig, customer: Customer): Promise<void> {
   const { db } = deps;
-  const orders = await listRecentOrders(db, tenant.id, customer.id, 5, ['expired', 'payment_failed']);
+  const orders = await listRecentOrders(db, tenant.id, customer.id, MY_ORDERS_LIMIT, ['expired', 'payment_failed']);
   const subs = await db
     .select()
     .from(subscriptions)

@@ -31,14 +31,14 @@ async function order(customerId: string, status: any, code: string, createdAt: D
 const at = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, i));
 
 describe('sendMyOrders', () => {
-  it('lists the 5 newest orders newest first, without the pending note when nothing is pending', async () => {
+  it('lists the 3 newest orders newest first, without the pending note when nothing is pending', async () => {
     const c = await seedCustomer(db, 'test');
     for (let i = 0; i < 6; i++) await order(c.id, 'confirmed', `TS-C${i}`, at(i));
     await sendMyOrders(deps, tenant, c);
     expect(wa.sent).toHaveLength(1);
     const t = text();
-    expect(['TS-C5', 'TS-C4', 'TS-C3', 'TS-C2', 'TS-C1'].map((k) => t.indexOf(k)).every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1]!))).toBe(true);
-    expect(t).not.toContain('TS-C0');
+    expect(['TS-C5', 'TS-C4', 'TS-C3'].map((k) => t.indexOf(k)).every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1]!))).toBe(true);
+    expect(t).not.toContain('TS-C2');
     expect(t).toContain('₹90');
     expect(t).not.toContain(tenant.copy.pendingPaymentNote());
   });
