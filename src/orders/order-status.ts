@@ -1,6 +1,12 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { templateMsg } from '../channels/whatsapp/builders.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
+import {
+  DELIVERED_TEMPLATE,
+  DELIVERED_TEMPLATE_LANG,
+  OUT_FOR_DELIVERY_TEMPLATE,
+  OUT_FOR_DELIVERY_TEMPLATE_LANG,
+} from '../channels/whatsapp/templates.js';
 import { errInfo } from '../bot/log.js';
 import { customers, deliveryPartners, orders, payments } from '../db/schema.js';
 import { formatDeliveryDate } from '../domain/delivery-date.js';
@@ -12,12 +18,7 @@ import { findOrderById, type Order } from './order-repo.js';
 
 export type TargetStatus = 'assigned' | 'out_for_delivery' | 'delivered' | 'cancelled';
 
-/** Delivered-notification template as submitted to Meta (language `en`, one body param: the order code). */
-export const DELIVERED_TEMPLATE = 'order_delivered';
-export const DELIVERED_TEMPLATE_LANG = 'en';
-/** Out-for-delivery template (backlog #17), language `en_US`: {{1}} order code, {{2}} delivery date ("Wed, 18 Nov"). */
-export const OUT_FOR_DELIVERY_TEMPLATE = 'out_for_delivery_template';
-export const OUT_FOR_DELIVERY_TEMPLATE_LANG = 'en_US';
+export { DELIVERED_TEMPLATE, DELIVERED_TEMPLATE_LANG, OUT_FOR_DELIVERY_TEMPLATE, OUT_FOR_DELIVERY_TEMPLATE_LANG };
 
 export class InvalidTransitionError extends Error {
   constructor(message: string) {

@@ -177,32 +177,17 @@
 - [ ] **Step 4:** Run `pnpm vitest run` (the full suite) and `pnpm typecheck` → PASS.
 - [ ] **Step 5:** Commit.
 
-### Task 5: Templates v2 (new wording and formatting)
+### Task 5: Templates edited in place (new wording and formatting)
+
+User 2026-12-05: edit the six approved templates, keep their names (no `_v2`). Do this **first**, so Meta review runs while Tasks 1–4 are built.
 
 **Files:**
-- Modify: `src/channels/whatsapp/templates.ts` (add the out-for-delivery and delivered definitions there too; constants point at the `_v2` names), `scripts/templates.ts` if it filters by name, `src/orders/order-status.ts` (out-for-delivery params `[orderCode]`), `src/subscriptions/*.ts` (params per spec §11)
-- Tests: `tests/channels/whatsapp/templates.test.ts` (definitions), plus the param assertions already in Task 4's tests.
+- Modify: `src/channels/whatsapp/templates.ts` (all six definitions, incl. `order_delivered` and `out_for_delivery_template`, wording from spec §11; `ensureTemplate` edits an existing template whose components differ via `POST /{template-id}`), `scripts/templates.ts` (`--update`), `src/orders/order-status.ts` (constants move/import; out-for-delivery params `[orderCode]` in Task 4)
+- Tests: `tests/channels/whatsapp/templates.test.ts`
 
-**Interfaces:**
-- Produces the constants:
-  - `UPCOMING_CHARGE_TEMPLATE = 'subscription_upcoming_charge_v2'`
-  - `SUB_ORDER_CONFIRMED_TEMPLATE = 'subscription_order_confirmed_v2'`
-  - `CHARGE_FAILED_TEMPLATE = 'subscription_charge_failed_v2'`
-  - `FARM_CLOSED_SKIP_TEMPLATE = 'subscription_skipped_farm_closed_v2'`
-  - `OUT_FOR_DELIVERY_TEMPLATE = 'out_for_delivery_v2'`
-  - `DELIVERED_TEMPLATE = 'order_delivered_v2'`
-  
-  All use language `en`, with HEADER and FOOTER components and the bodies from spec §11.
-
-- [ ] **Step 1: Show the user the six drafts** (spec §11) and apply their edits. Do this **first**, before Task 1 code starts, so Meta review runs in parallel.
-- [ ] **Step 2: Failing test:**
-  - each definition's body text equals spec §11 exactly;
-  - no body starts or ends with `{{n}}`;
-  - each has a HEADER and a FOOTER;
-  - `example.body_text` has one value per variable.
-- [ ] **Step 3:** Implement, then run `pnpm templates:create nutrifarm` and record each status.
-- [ ] **Step 4:** Before switching live sends, check all six are APPROVED, e.g. via the template list in `pnpm templates:create` output. If any is still pending when Tasks 1–4 are done, keep that sender on the old template until it is approved and note this in the final report.
-- [ ] **Step 5:** Run the tests and `pnpm typecheck`, then commit.
+- [ ] **Step 1: Failing tests:** each definition's body equals spec §11; each has HEADER + FOOTER; `example.body_text` has one value per variable; no body starts or ends with `{{n}}`; `ensureTemplate` with `update: true` on an existing template with different components POSTs the components to `/{id}` and returns `{ created: false, updated: true }`; same components → no POST.
+- [ ] **Step 2:** Implement; `pnpm templates:create nutrifarm --update`; record each status in the ledger.
+- [ ] **Step 3:** Tests + typecheck; commit.
 
 ### Task 6: Docs, dashboard to-do, samples
 
