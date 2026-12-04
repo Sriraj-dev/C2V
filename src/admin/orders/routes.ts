@@ -107,8 +107,8 @@ export function orderRoutes(deps: AppDeps): Hono<AdminEnv> {
   r.post('/orders/:id/out-for-delivery', async (c) => {
     const id = orderIdOr404(c.req.param('id'));
     const tenant = c.get('tenant');
-    await updateStatus(deps, tenant, id, 'out_for_delivery');
-    return c.json({ order: await freshView(tenant.id, id) });
+    const { notified } = await updateStatus(deps, tenant, id, 'out_for_delivery');
+    return c.json({ order: await freshView(tenant.id, id), notified });
   });
 
   r.post('/orders/:id/delivered', async (c) => {

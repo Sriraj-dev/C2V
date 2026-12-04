@@ -70,6 +70,7 @@ try {
   } else if (action === 'out-for-delivery') {
     const r = await updateStatus(deps, tenant, order.id, 'out_for_delivery');
     console.log(`${orderCode}: ${r.order.status}`);
+    if (!r.notified) console.warn('WARNING: order is out for delivery but the customer notification was not sent (see logs)');
   } else if (action === 'delivered') {
     const r = await updateStatus(deps, tenant, order.id, 'delivered');
     console.log(`${orderCode}: ${r.order.status}`);

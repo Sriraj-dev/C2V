@@ -145,8 +145,8 @@ export function partnerRoutes(deps: AppDeps): Hono<PartnerEnv> {
   r.post('/:token/orders/:orderId/out-for-delivery', async (c) => {
     const partner = c.get('partner');
     const id = await ownOpenOrder(partner, c.req.param('orderId'));
-    await updateStatus(deps, c.get('tenant'), id, 'out_for_delivery', { actorPartnerId: partner.id });
-    return c.json({ order: await freshView(partner, id) });
+    const { notified } = await updateStatus(deps, c.get('tenant'), id, 'out_for_delivery', { actorPartnerId: partner.id });
+    return c.json({ order: await freshView(partner, id), notified });
   });
 
   r.post('/:token/orders/:orderId/delivered', async (c) => {

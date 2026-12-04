@@ -210,7 +210,7 @@ All return the updated order. Only transitions valid for the current status succ
 | Method & path | Body | Allowed from | Response |
 |---|---|---|---|
 | `POST /admin/orders/:id/assign` | `{ partnerId (uuid) }` | `confirmed`, `assigned` (reassign) | `200 { order }` · 409 `partner_unavailable` (unknown or inactive partner) |
-| `POST /admin/orders/:id/out-for-delivery` | none | `assigned` | `200 { order }` |
+| `POST /admin/orders/:id/out-for-delivery` | none | `assigned` | `200 { order, notified }`. Sends the customer the out-for-delivery WhatsApp message; `notified: false` = status changed, but the message failed: show a warning |
 | `POST /admin/orders/:id/delivered` | none | `out_for_delivery` | `200 { order, notified }`. `notified: false` = delivered, but the customer's WhatsApp message failed: show a warning |
 | `POST /admin/orders/:id/cancel` | none | `confirmed`, `assigned`, `out_for_delivery` | `200 { order }`. **No money moves.** If `order.paymentStatus === 'paid'`, offer "Refund now?" |
 | `POST /admin/orders/:id/refund` | none | any one-time order whose payment is `paid` (or already `refunded`) | `200 { result: 'refunded' \| 'already_refunded', order }`. Full amount via Cashfree; also cancels the order if it is still open (`confirmed`, `assigned`, `out_for_delivery`); delivered, expired and cancelled orders keep their status. Safe to retry. 409 `refund_not_possible` (no payment, or payment not `paid`), 422 `not_supported` (subscription order), 502 `provider_error` if Cashfree fails (nothing changed) |
@@ -297,7 +297,7 @@ token, an inactive partner and any unknown path under `/partner` all return 404 
 | Method & path | Response |
 |---|---|
 | `GET /partner/:token/orders` | `200 { partner: { name }, items: PartnerOrderView[] }`: this partner's `assigned` and `out_for_delivery` orders, sorted by delivery date, then oldest first |
-| `POST /partner/:token/orders/:orderId/out-for-delivery` | `200 { order: PartnerOrderView }` (only from `assigned`) |
+| `POST /partner/:token/orders/:orderId/out-for-delivery` | `200 { order: PartnerOrderView, notified: boolean }` (only from `assigned`; the customer gets the out-for-delivery message; `notified: false` = it failed) |
 | `POST /partner/:token/orders/:orderId/delivered` | `200 { order: PartnerOrderView, notified: boolean }` (only from `out_for_delivery`; `notified: false` = delivered but the customer message failed) |
 
 `PartnerOrderView` is defined in section 2. It has **no prices or payment info**. An order that is not this

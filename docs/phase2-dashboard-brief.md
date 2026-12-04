@@ -51,7 +51,7 @@ logged-in vendor's `tenant_id`. A C2V-operator (super-admin) view across tenants
   orderId, to, { partnerId })` and `refundOrder(deps, tenant, orderId)` in `src/orders/order-status.ts`.
   They enforce the transition rules, race safety, template sending and Cashfree idempotency. Errors:
   `InvalidTransitionError`, `NotSupportedError`, `OrderNotFoundError`. `updateStatus` returns
-  `{ order, notified }`: show a warning when `notified` is false (delivered, but the customer message failed).
+  `{ order, notified }`: show a warning when `notified` is false (delivered, but the customer message failed). Out-for-delivery now also returns `notified` (the customer gets an out-for-delivery message).
 - Cancel ≠ refund (user decision). After cancelling a paid order, prompt "Refund now?"
 
 ### 4.2 Today's deliveries

@@ -82,20 +82,27 @@ async function seedPartner(overrides: Partial<typeof deliveryPartners.$inferInse
 const reload = async (id: string) => (await db.select().from(orders).where(eq(orders.id, id)))[0]!;
 
 describe('updateStatus', () => {
-  it('walks confirmed -> assigned -> out_for_delivery -> delivered and sends exactly one template', async () => {
+  it('walks confirmed -> assigned -> out_for_delivery -> delivered, sending the out-for-delivery and delivered templates', async () => {
     const o = await seedOrder('confirmed');
     const p = await seedPartner();
     expect((await updateStatus(deps, tenant, o.id, 'assigned', { partnerId: p.id })).order.assignedPartnerId).toBe(p.id);
-    await updateStatus(deps, tenant, o.id, 'out_for_delivery');
     expect(wa.sent).toHaveLength(0);
+    expect((await updateStatus(deps, tenant, o.id, 'out_for_delivery')).notified).toBe(true);
+    expect(wa.sent).toHaveLength(1);
+    expect(wa.sent[0]!.to).toBe('919811112222');
+    expect((wa.sent[0]!.message as any).template).toEqual({
+      name: 'out_for_delivery_template',
+      language: { code: 'en_US' },
+      components: [{ type: 'body', parameters: [{ type: 'text', text: o.orderCode }, { type: 'text', text: 'Wed, 18 Nov' }] }],
+    });
     const r = await updateStatus(deps, tenant, o.id, 'delivered');
     expect(r.notified).toBe(true);
     const row = await reload(o.id);
     expect(row.status).toBe('delivered');
     expect(row.deliveredAt).toEqual(now);
-    expect(wa.sent).toHaveLength(1);
-    expect(wa.sent[0]!.to).toBe('919811112222');
-    expect((wa.sent[0]!.message as any).template).toEqual({
+    expect(wa.sent).toHaveLength(2);
+    expect(wa.sent[1]!.to).toBe('919811112222');
+    expect((wa.sent[1]!.message as any).template).toEqual({
       name: 'order_delivered',
       language: { code: 'en' },
       components: [{ type: 'body', parameters: [{ type: 'text', text: o.orderCode }] }],
@@ -166,6 +173,18 @@ describe('updateStatus', () => {
     expect((await db.select().from(payments))[0]!.status).toBe('paid');
     expect(wa.sent).toHaveLength(0);
     expect(pay.calls).toHaveLength(0);
+  });
+
+  it('out_for_delivery stands when the template send fails', async () => {
+    const o = await seedOrder('assigned');
+    wa.failNext = new Error('meta down');
+    const error = vi.fn();
+    deps = { ...deps, log: { ...deps.log, error } as any };
+    const r = await updateStatus(deps, tenant, o.id, 'out_for_delivery');
+    expect(r.notified).toBe(false);
+    expect((await reload(o.id)).status).toBe('out_for_delivery');
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(error.mock.calls)).not.toContain('919811112222');
   });
 
   it('delivered stays delivered when the template send fails, and logs without PII', async () => {

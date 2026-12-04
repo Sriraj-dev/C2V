@@ -3,6 +3,7 @@ import { templateMsg } from '../channels/whatsapp/builders.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
 import { errInfo } from '../bot/log.js';
 import { customers, deliveryPartners, orders, payments } from '../db/schema.js';
+import { formatDeliveryDate } from '../domain/delivery-date.js';
 import type { Db } from '../db/client.js';
 import type { AppDeps } from '../deps.js';
 import type { Payment } from '../payments/payment-repo.js';
@@ -14,6 +15,9 @@ export type TargetStatus = 'assigned' | 'out_for_delivery' | 'delivered' | 'canc
 /** Delivered-notification template as submitted to Meta (language `en`, one body param: the order code). */
 export const DELIVERED_TEMPLATE = 'order_delivered';
 export const DELIVERED_TEMPLATE_LANG = 'en';
+/** Out-for-delivery template (backlog #17), language `en_US`: {{1}} order code, {{2}} delivery date ("Wed, 18 Nov"). */
+export const OUT_FOR_DELIVERY_TEMPLATE = 'out_for_delivery_template';
+export const OUT_FOR_DELIVERY_TEMPLATE_LANG = 'en_US';
 
 export class InvalidTransitionError extends Error {
   constructor(message: string) {
@@ -59,8 +63,8 @@ const TRANSITIONS: Record<string, readonly TargetStatus[]> = {
 export interface UpdateStatusResult {
   order: Order;
   /**
-   * Only meaningful for `delivered`: false when the delivered template could not be sent (the order is
-   * still delivered). Always true for other transitions, which send nothing.
+   * Only meaningful for `out_for_delivery` and `delivered`: false when the customer template could not be
+   * sent (the status change still stands). Always true for other transitions, which send nothing.
    */
   notified: boolean;
 }
@@ -70,7 +74,8 @@ export interface UpdateStatusResult {
  * assigned -> out_for_delivery|assigned (reassign)|cancelled, out_for_delivery -> delivered|cancelled.
  * The write is a conditional UPDATE on the current status, so concurrent calls cannot both win.
  * `cancelled` never touches payments; a paid cancelled order needs an explicit `refundOrder`.
- * `delivered` stores status first, then sends the template; a send failure is logged, not thrown.
+ * `out_for_delivery` and `delivered` store the status first, then send the customer template; a send failure is
+ * logged, not thrown.
  */
 export async function updateStatus(
   deps: AppDeps,
@@ -123,7 +128,7 @@ export async function updateStatus(
     );
   }
   const updated = rows[0]!;
-  if (to !== 'delivered') return { order: updated, notified: true };
+  if (to !== 'delivered' && to !== 'out_for_delivery') return { order: updated, notified: true };
 
   const [customer] = await deps.db
     .select()
@@ -131,19 +136,17 @@ export async function updateStatus(
     .where(and(eq(customers.tenantId, tenant.id), eq(customers.id, updated.customerId)))
     .limit(1);
   if (!customer) {
-    deps.log.error({ tenantId: tenant.id, orderId: updated.id }, 'delivered order has no customer to notify');
+    deps.log.error({ tenantId: tenant.id, orderId: updated.id, to }, 'order has no customer to notify');
     return { order: updated, notified: false };
   }
+  const [name, lang, params] =
+    to === 'delivered'
+      ? [DELIVERED_TEMPLATE, DELIVERED_TEMPLATE_LANG, [updated.orderCode]]
+      : [OUT_FOR_DELIVERY_TEMPLATE, OUT_FOR_DELIVERY_TEMPLATE_LANG, [updated.orderCode, formatDeliveryDate(updated.deliveryDate)]];
   try {
-    await sendAndLog(
-      deps,
-      tenant,
-      customer,
-      templateMsg(DELIVERED_TEMPLATE, DELIVERED_TEMPLATE_LANG, [updated.orderCode]),
-      `[template ${DELIVERED_TEMPLATE}] ${updated.orderCode}`,
-    );
+    await sendAndLog(deps, tenant, customer, templateMsg(name, lang, params), `[template ${name}] ${params.join(' · ')}`);
   } catch (err) {
-    deps.log.error({ tenantId: tenant.id, orderId: updated.id, err: errInfo(err) }, 'delivered template send failed');
+    deps.log.error({ tenantId: tenant.id, orderId: updated.id, to, err: errInfo(err) }, 'status template send failed');
     return { order: updated, notified: false };
   }
   return { order: updated, notified: true };
