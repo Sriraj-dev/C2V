@@ -2,8 +2,9 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppDeps } from '../../deps.js';
 import { normalizeIndianPhone } from '../../domain/phone.js';
-import { getTenantSettings, updateTenantSettings } from '../../tenants/settings-repo.js';
-import { parseBody, type AdminEnv } from '../http.js';
+import { FORM_IMAGE_MAX_UPLOAD_BYTES, FORM_IMAGE_TYPES, FormImageError, shrinkFormImage } from '../../catalog/form-image.js';
+import { getOrderFormImage, getTenantSettings, setOrderFormImage, updateTenantSettings } from '../../tenants/settings-repo.js';
+import { ApiError, parseBody, type AdminEnv } from '../http.js';
 
 const paise = z.number().int().min(0).max(10_000_000);
 
@@ -48,5 +49,34 @@ export function settingsRoutes(deps: AppDeps): Hono<AdminEnv> {
     return c.json({ settings: await updateTenantSettings(deps.db, c.get('tenant').id, patch) });
   });
 
+  // Backlog #29: order form banner. Upload is the raw image bytes (not JSON); the server shrinks it to fit WhatsApp.
+  r.get('/settings/order-form-image', async (c) => {
+    const b64 = await getOrderFormImage(deps.db, c.get('tenant').id);
+    return c.json({ image: b64 ? `data:image/jpeg;base64,${b64}` : null });
+  });
+
+  r.put('/settings/order-form-image', async (c) => {
+    const type = (c.req.header('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+    if (!(FORM_IMAGE_TYPES as readonly string[]).includes(type)) {
+      throw new ApiError(400, 'validation_error', `Content-Type must be one of ${FORM_IMAGE_TYPES.join(', ')}`);
+    }
+    if (Number(c.req.header('content-length') ?? 0) > FORM_IMAGE_MAX_UPLOAD_BYTES) throw tooLarge();
+    const bytes = Buffer.from(await c.req.arrayBuffer());
+    if (bytes.length === 0) throw new ApiError(400, 'validation_error', 'Empty image');
+    if (bytes.length > FORM_IMAGE_MAX_UPLOAD_BYTES) throw tooLarge();
+    let small: Buffer;
+    try {
+      small = await shrinkFormImage(bytes);
+    } catch (err) {
+      if (err instanceof FormImageError) throw new ApiError(422, 'invalid_image', err.message);
+      throw err;
+    }
+    return c.json({ settings: await setOrderFormImage(deps.db, c.get('tenant').id, small.toString('base64')) });
+  });
+
+  r.delete('/settings/order-form-image', async (c) => c.json({ settings: await setOrderFormImage(deps.db, c.get('tenant').id, null) }));
+
   return r;
 }
+
+const tooLarge = () => new ApiError(422, 'invalid_image', `Image is larger than ${FORM_IMAGE_MAX_UPLOAD_BYTES / 1024 / 1024} MB`);

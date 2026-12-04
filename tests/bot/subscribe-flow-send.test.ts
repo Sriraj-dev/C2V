@@ -5,6 +5,7 @@ import { decodeSubscribeFlowToken } from '../../src/channels/whatsapp/flows.js';
 import type { Db } from '../../src/db/client.js';
 import type { AppDeps } from '../../src/deps.js';
 import { FakeWhatsAppSender, testDeps } from '../helpers/fakes.js';
+import { setOrderFormImage } from '../../src/tenants/settings-repo.js';
 import { createTestDb, seedCustomer, seedProduct, seedTenantRow, testTenant } from '../helpers/test-db.js';
 
 let db: Db;
@@ -51,6 +52,14 @@ describe('sendSubscribeFlow', () => {
     const { data } = params().flow_action_payload;
     expect(data.ask_phone).toBe(true);
     expect(data.prefill_email).toBe('');
+  });
+
+  it('carries the order form banner too (backlog #29)', async () => {
+    await seedProduct(db, 'test');
+    const customer = await seedCustomer(db, 'test', { waId: '919811112222' });
+    await setOrderFormImage(db, 'test', 'QkFOTkVS');
+    await sendSubscribeFlow(deps, testTenant(), customer);
+    expect(params().flow_action_payload.data).toMatchObject({ banner: 'QkFOTkVS', show_banner: true });
   });
 
   it('sends a draft flow in draft mode', async () => {

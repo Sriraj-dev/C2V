@@ -57,6 +57,13 @@
       "when": 1796354264188,
       "tag": "0007_material_logan",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796395605705,
+      "tag": "0008_tidy_star_brand",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,9 @@ const PREFILL_EXAMPLES: Record<(typeof PREFILL_KEYS)[number], string> = {
   pincode: '560034',
   phone: '9876543210',
 };
+/** 1x1 transparent PNG: the Image src when no banner is set (the Image is then hidden). */
+export const NO_BANNER_IMAGE =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 const QTY_OPTIONS = Array.from({ length: 11 }, (_, i) => ({ id: String(i), title: String(i) }));
 
 export const SUBSCRIPTION_FREQUENCIES = [
@@ -61,10 +64,14 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
       ...prefillData,
       ...emailData,
       ...askPhoneData,
+      // Backlog #29: vendor's banner (base64 JPEG) from the message data; hidden when none is set.
+      banner: { type: 'string', __example__: NO_BANNER_IMAGE },
+      show_banner: { type: 'boolean', __example__: false },
     },
     layout: {
       type: 'SingleColumnLayout',
       children: [
+        { type: 'Image', src: '${data.banner}', height: 160, 'scale-type': 'cover', 'alt-text': 'Our eggs', visible: '${data.show_banner}' },
         { type: 'TextBody', text: sub ? 'Pick how many packs you want in each delivery.' : 'Pick how many packs of each you want.' },
         // Meta caps the Dropdown label at 20 characters, so the full product label ("name — price")
         // is shown in a TextBody and the Dropdown gets a short static label.
@@ -231,7 +238,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
 export function orderFlowData(
   products: Product[],
   prefill: Address | null,
-  opts: { askPhone?: boolean } = {},
+  opts: { askPhone?: boolean; banner?: string | null } = {},
 ): { data: Record<string, string | boolean>; slotMap: Record<string, string> } {
   if (products.length > MAX_PRODUCT_SLOTS)
     throw new Error(`Order flow supports at most ${MAX_PRODUCT_SLOTS} active products (got ${products.length})`);
@@ -255,6 +262,8 @@ export function orderFlowData(
   data.prefill_pincode = prefill?.pincode ?? '';
   data.prefill_phone = prefill?.phone ?? '';
   data.ask_phone = opts.askPhone ?? false;
+  data.banner = opts.banner || NO_BANNER_IMAGE;
+  data.show_banner = Boolean(opts.banner);
   return { data, slotMap };
 }
 

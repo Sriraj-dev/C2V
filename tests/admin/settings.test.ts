@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getTenantSettings } from '../../src/tenants/settings-repo.js';
+import sharp from 'sharp';
+import { FORM_IMAGE_MAX_BYTES } from '../../src/catalog/form-image.js';
+import { getOrderFormImage, getTenantSettings } from '../../src/tenants/settings-repo.js';
 import { setupAdminTest, type AdminLogin, type AdminTest } from '../helpers/admin.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -28,8 +30,9 @@ describe('/admin/settings', () => {
     const res = await t.app.request('/admin/settings', { headers: auth.headers });
     expect(res.status).toBe(200);
     const { settings } = (await res.json()) as any;
-    expect(Object.keys(settings).sort()).toEqual(['deliveryFeePaise', 'farmClosed', 'minOrderPaise', 'supportPhone', 'welcomeImageUrl']);
+    expect(Object.keys(settings).sort()).toEqual(['deliveryFeePaise', 'farmClosed', 'hasOrderFormImage', 'minOrderPaise', 'supportPhone', 'welcomeImageUrl']);
     expect(settings.farmClosed).toBe(false);
+    expect(settings.hasOrderFormImage).toBe(false);
   });
 
   it('partial PATCH persists and leaves other fields', async () => {
@@ -76,6 +79,7 @@ describe('/admin/settings', () => {
     [{}],
     [{ tenantId: 'other' }],
     [{ minOrderPaise: 1, bogus: 1 }],
+    [{ hasOrderFormImage: true }],
   ])('rejects %j with 400', async (body) => {
     const res = await patch(body);
     expect(res.status).toBe(400);
@@ -86,5 +90,50 @@ describe('/admin/settings', () => {
     const before = await getTenantSettings(t.db, 'other');
     await patch({ deliveryFeePaise: 9999, supportPhone: '9398651343' });
     expect(await getTenantSettings(t.db, 'other')).toEqual(before);
+  });
+});
+
+describe('/admin/settings/order-form-image (backlog #29)', () => {
+  const url = '/admin/settings/order-form-image';
+  const put = (body: BodyInit, type = 'image/png', headers: Record<string, string> = auth.headers) =>
+    t.app.request(url, { method: 'PUT', headers: { ...headers, 'content-type': type }, body });
+  // A noisy 2000x1200 photo-like PNG (several MB) so shrinking really has to work.
+  const bigPng = () => {
+    const w = 2000, h = 1200;
+    const raw = Buffer.alloc(w * h * 3);
+    for (let i = 0; i < raw.length; i++) raw[i] = (i * 7919 + ((i / 3) | 0) % 251) & 0xff;
+    return sharp(raw, { raw: { width: w, height: h, channels: 3 } }).png().toBuffer();
+  };
+
+  it('requires auth', async () => {
+    expect((await t.app.request(url)).status).toBe(401);
+    expect((await put(new Uint8Array([1]), 'image/png', {})).status).toBe(401);
+    expect((await t.app.request(url, { method: 'DELETE' })).status).toBe(401);
+  });
+
+  it('upload shrinks to a small JPEG, GET returns it, DELETE clears it', async () => {
+    expect(((await (await t.app.request(url, { headers: auth.headers })).json()) as any).image).toBeNull();
+    const res = await put(new Uint8Array(await bigPng()));
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).settings.hasOrderFormImage).toBe(true);
+    const stored = Buffer.from((await getOrderFormImage(t.db, 'test'))!, 'base64');
+    expect(stored.length).toBeLessThanOrEqual(FORM_IMAGE_MAX_BYTES);
+    expect((await sharp(stored).metadata()).format).toBe('jpeg');
+    const got = (await (await t.app.request(url, { headers: auth.headers })).json()) as any;
+    expect(got.image.startsWith('data:image/jpeg;base64,')).toBe(true);
+    expect(await getOrderFormImage(t.db, 'other')).toBeNull();
+
+    const del = await t.app.request(url, { method: 'DELETE', headers: auth.headers });
+    expect(((await del.json()) as any).settings.hasOrderFormImage).toBe(false);
+    expect(await getOrderFormImage(t.db, 'test')).toBeNull();
+  });
+
+  it('rejects a wrong content type (400), an empty body (400) and a non-image (422)', async () => {
+    expect((await put('{}', 'application/json')).status).toBe(400);
+    expect((await put(new Uint8Array(0))).status).toBe(400);
+    const bad = await put(new Uint8Array([1, 2, 3, 4]), 'image/jpeg');
+    expect(bad.status).toBe(422);
+    expect(((await bad.json()) as any).error.code).toBe('invalid_image');
+    expect(await getOrderFormImage(t.db, 'test')).toBeNull();
   });
 });

@@ -89,6 +89,9 @@ logged-in vendor's `tenant_id`. A C2V-operator (super-admin) view across tenants
 - **Delivery partners:** name, phone (12-digit `91…`), active.
 - **Tenant settings** (`tenants` row): support phone (Help button), delivery fee (paise), minimum order
   (paise), welcome image URL, and `farmClosed` (a **Farm closed** toggle switch; see `docs/admin-api.md` Settings).
+- **Order form image** (backlog #29): a separate image setting next to the welcome image. Upload (file picker),
+  preview and remove; it shows as a banner at the top of the Order and Subscribe forms. Endpoints in
+  `docs/admin-api.md` Settings → Order form image (raw file upload; the server shrinks it).
 - Changes take effect on the customer's next order form. No Meta re-publishing is needed.
 
 ### 4.9 Delivery partner link (user decision 2026-11-15)

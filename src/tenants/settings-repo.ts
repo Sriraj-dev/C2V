@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { tenants } from '../db/schema.js';
 
@@ -9,24 +9,48 @@ export type TenantSettings = {
   minOrderPaise: number;
   /** Backlog #28: no new orders or subscriptions; subscription deliveries are skipped. */
   farmClosed: boolean;
+  /** Backlog #29: an order form banner is set (the image itself comes from getOrderFormImage). */
+  hasOrderFormImage: boolean;
 };
 
+/** Fields the vendor edits with PATCH /admin/settings (the banner has its own upload endpoint). */
+export type TenantSettingsPatch = Partial<Omit<TenantSettings, 'hasOrderFormImage'>>;
+
 export async function getTenantSettings(db: Db, tenantId: string): Promise<TenantSettings> {
-  const [row] = await db.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1);
+  // Explicit columns: this runs on most bot messages, so the ~100 KB banner is never loaded here.
+  const [row] = await db
+    .select({
+      supportPhone: tenants.supportPhone,
+      welcomeImageUrl: tenants.welcomeImageUrl,
+      deliveryFeePaise: tenants.deliveryFeePaise,
+      minOrderPaise: tenants.minOrderPaise,
+      farmClosed: tenants.farmClosed,
+      hasOrderFormImage: sql<boolean>`${tenants.orderFormImage} is not null`,
+    })
+    .from(tenants)
+    .where(eq(tenants.id, tenantId))
+    .limit(1);
   if (!row) throw new Error(`Tenant settings not found: ${tenantId}`);
-  return {
-    supportPhone: row.supportPhone,
-    welcomeImageUrl: row.welcomeImageUrl,
-    deliveryFeePaise: row.deliveryFeePaise,
-    minOrderPaise: row.minOrderPaise,
-    farmClosed: row.farmClosed,
-  };
+  return { ...row, hasOrderFormImage: Boolean(row.hasOrderFormImage) };
+}
+
+/** The order form banner as base64 JPEG, or null when none is set. */
+export async function getOrderFormImage(db: Db, tenantId: string): Promise<string | null> {
+  const [row] = await db.select({ image: tenants.orderFormImage }).from(tenants).where(eq(tenants.id, tenantId)).limit(1);
+  return row?.image ?? null;
+}
+
+/** Sets (base64 JPEG) or clears (null) the order form banner. */
+export async function setOrderFormImage(db: Db, tenantId: string, base64: string | null): Promise<TenantSettings> {
+  const rows = await db.update(tenants).set({ orderFormImage: base64, updatedAt: new Date() }).where(eq(tenants.id, tenantId)).returning({ id: tenants.id });
+  if (rows.length === 0) throw new Error(`Tenant settings not found: ${tenantId}`);
+  return getTenantSettings(db, tenantId);
 }
 
 export async function updateTenantSettings(
   db: Db,
   tenantId: string,
-  patch: Partial<TenantSettings>,
+  patch: TenantSettingsPatch,
 ): Promise<TenantSettings> {
   const set: Partial<typeof tenants.$inferInsert> = {};
   if (patch.supportPhone !== undefined) set.supportPhone = patch.supportPhone;

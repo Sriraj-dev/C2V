@@ -105,7 +105,8 @@
   `src/tenants/nutrifarm/config.ts` and the plain keys in `.env.dev` / `.env.prod`.
 - Operon's app-level WhatsApp webhook points at the dev ngrok URL; change it to the Cloud Run URL at deploy.
 - Meta app **"C2V"** serves the user's other product (**OMS**, live on Railway): never change its webhook.
-- Flows on the bot WABA, both PUBLISHED: `order_v1` 1993213228323921, `subscribe_v1` 2182062795781558.
+- Flows on the bot WABA, both PUBLISHED (2026-12-04, with the form banner, backlog #29): `order_v2` 1007879009065173,
+  `subscribe_v2` 1188908460368476. The old `order_v1` / `subscribe_v1` are DEPRECATED.
 - Templates on the bot WABA (submitted 2026-12-03, PENDING): `subscription_upcoming_charge`,
   `subscription_charge_failed`, `order_delivered` (en, UTILITY), `out_for_delivery_template` (en_US, not used yet —
   backlog #17).

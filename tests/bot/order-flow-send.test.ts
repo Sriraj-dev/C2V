@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sendOrderFlow } from '../../src/bot/order-flow-handler.js';
-import { decodeOrderFlowToken } from '../../src/channels/whatsapp/flows.js';
+import { decodeOrderFlowToken, NO_BANNER_IMAGE } from '../../src/channels/whatsapp/flows.js';
 import type { Db } from '../../src/db/client.js';
 import type { AppDeps } from '../../src/deps.js';
 import { FakeWhatsAppSender, testDeps } from '../helpers/fakes.js';
+import { setOrderFormImage } from '../../src/tenants/settings-repo.js';
 import { createTestDb, seedCustomer, seedProduct, seedTenantRow, testTenant } from '../helpers/test-db.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -41,6 +42,18 @@ describe('sendOrderFlow', () => {
     expect(data.prefill_name).toBe('Asha');
     expect(data.prefill_pincode).toBe('560034');
     expect(data.prefill_landmark).toBe('');
+  });
+
+  it('sends the order form banner when set, hides it otherwise (backlog #29)', async () => {
+    await seedProduct(db, 'test');
+    const customer = await seedCustomer(db, 'test', { waId: '919811112222' });
+    await sendOrderFlow(deps, testTenant(), customer);
+    await setOrderFormImage(db, 'test', 'QkFOTkVS');
+    await sendOrderFlow(deps, testTenant(), customer);
+    const data = (i: number) => (wa.sent[i]!.message as any).interactive.action.parameters.flow_action_payload.data;
+    expect(data(0).show_banner).toBe(false);
+    expect(data(0).banner).toBe(NO_BANNER_IMAGE);
+    expect(data(1)).toMatchObject({ show_banner: true, banner: 'QkFOTkVS' });
   });
 
   it('sends a draft order flow in draft mode, a published one without mode', async () => {

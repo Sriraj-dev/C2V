@@ -5,6 +5,7 @@ import {
   encodeOrderFlowToken,
   getFlowPreviewUrl,
   MAX_PRODUCT_SLOTS,
+  NO_BANNER_IMAGE,
   orderFlowData,
   publishExistingFlow,
   publishFlow,
@@ -57,6 +58,13 @@ describe('buildOrderFlowJson', () => {
     expect(Object.keys(footer['on-click-action'].payload).sort()).toEqual(
       [...Array.from({ length: 8 }, (_, i) => `qty_${i + 1}`), 'name', 'line1', 'landmark', 'pincode', 'phone'].sort(),
     );
+  });
+
+  it('PRODUCTS starts with the banner Image, hidden unless show_banner (backlog #29)', () => {
+    const first = screen('PRODUCTS').layout.children[0];
+    expect(first).toMatchObject({ type: 'Image', src: '${data.banner}', visible: '${data.show_banner}' });
+    expect(screen('PRODUCTS').layout.children.filter((c: any) => c.type === 'Image')).toHaveLength(1);
+    expect(screen('PRODUCTS').data.show_banner.type).toBe('boolean');
   });
 
   it('PRODUCTS navigate forwards every qty and prefill to ADDRESS', () => {
@@ -156,6 +164,12 @@ describe('orderFlowData', () => {
   it('prefills from the saved address', () => {
     const { data } = orderFlowData(three, { name: 'Asha', line1: '12 MG Rd', landmark: 'Temple', pincode: '560034' });
     expect(data).toMatchObject({ prefill_name: 'Asha', prefill_line1: '12 MG Rd', prefill_landmark: 'Temple', prefill_pincode: '560034' });
+  });
+
+  it('banner: the given image and show_banner, else the placeholder hidden', () => {
+    expect(orderFlowData(three, null).data).toMatchObject({ banner: NO_BANNER_IMAGE, show_banner: false });
+    expect(orderFlowData(three, null, { banner: null }).data.show_banner).toBe(false);
+    expect(orderFlowData(three, null, { banner: 'QUJD' }).data).toMatchObject({ banner: 'QUJD', show_banner: true });
   });
 
   it('throws for more than 8 products', () => {

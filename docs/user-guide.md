@@ -157,6 +157,8 @@ Vendors manage these in the dashboard (the operator can still change them in the
   closed… Please try again later." Subscription deliveries that come due (two days ahead) are skipped: no order,
   no charge, and the customer gets a polite message with their next delivery date. Orders already confirmed are
   not affected. Switch it off to take orders again.
+- **Order form image:** an optional picture (e.g. the egg packs) shown as a banner at the top of the Order Eggs and
+  Subscribe forms. Upload any photo; it is shrunk automatically so WhatsApp can show it. Remove it to go back to no banner.
 
 Price and product changes apply to the next order form a customer opens; the WhatsApp form itself does
 not need re-publishing.

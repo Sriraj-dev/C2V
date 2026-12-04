@@ -73,6 +73,8 @@ export const tenants = pgTable('tenants', {
   minOrderPaise: integer('min_order_paise').notNull().default(0),
   /** Vendor switch (backlog #28): while true the bot takes no new orders or subscriptions and skips subscription deliveries. */
   farmClosed: boolean('farm_closed').notNull().default(false),
+  /** Order/Subscribe form banner (backlog #29): a small JPEG as base64, already shrunk to fit WhatsApp; null = no banner. */
+  orderFormImage: text('order_form_image'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }).enableRLS();

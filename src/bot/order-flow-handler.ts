@@ -9,7 +9,7 @@ import { formatPaise } from '../domain/money.js';
 import { normalizeIndianPhone } from '../payments/cashfree/client.js';
 import { buildOrderSummary, orderSummaryWithPayButton, startPayment } from '../orders/checkout.js';
 import { createOrder, parseOrderSubmission } from '../orders/order-service.js';
-import { getTenantSettings } from '../tenants/settings-repo.js';
+import { getOrderFormImage, getTenantSettings } from '../tenants/settings-repo.js';
 import type { AppDeps } from '../deps.js';
 import type { TenantConfig } from '../tenants/types.js';
 import { errInfo } from './log.js';
@@ -27,12 +27,13 @@ export async function sendOrderFlow(deps: AppDeps, tenant: TenantConfig, custome
     deps.log.warn({ tenantId: tenant.id }, 'no active products; sending menu instead');
     return sendMenu(deps, tenant, customer);
   }
+  const banner = await getOrderFormImage(deps.db, tenant.id);
   let flowData: ReturnType<typeof orderFlowData>;
   try {
     const saved = customer.defaultAddress ?? null;
     // First-time customers: prefill the name from their WhatsApp profile.
     const prefill = saved ?? (customer.profileName ? { name: customer.profileName, line1: '', pincode: '' } : null);
-    flowData = orderFlowData(products, prefill, { askPhone: !customer.waId });
+    flowData = orderFlowData(products, prefill, { askPhone: !customer.waId, banner });
   } catch (err) {
     deps.log.error({ tenantId: tenant.id, count: products.length, err: errInfo(err) }, 'cannot build order flow data; sending menu instead');
     return sendMenu(deps, tenant, customer);

@@ -126,6 +126,7 @@ interface Settings {
   deliveryFeePaise: number;
   minOrderPaise: number;
   farmClosed: boolean;               // true = bot takes no new orders/subscriptions; subscription deliveries skipped
+  hasOrderFormImage: boolean;        // an order form banner is set (read-only; see Settings → Order form image)
 }
 
 interface Partner {
@@ -270,7 +271,20 @@ Subscribe (or submitting a form opened earlier) are told "Sorry, our farm is cur
 later."; subscription deliveries that come due are skipped (no order, no charge) and the customer gets a polite
 WhatsApp message. Orders already confirmed are unaffected and still need delivering.
 
-Changes to products, pincodes and settings apply to the next order form a customer opens.
+**Order form image** (banner at the top of the Order and Subscribe forms; separate from the welcome image)
+
+| Method & path | Body | Response |
+|---|---|---|
+| `GET /admin/settings/order-form-image` | | `200 { image: string \| null }`: a `data:image/jpeg;base64,…` URL to show as the preview, or `null` |
+| `PUT /admin/settings/order-form-image` | the raw image file (not JSON), `Content-Type: image/jpeg`, `image/png` or `image/webp`, up to 10 MB | `200 { settings: Settings }` · 400 `validation_error` (other content type, empty body) · 422 `invalid_image` (not a readable image, over 10 MB, or can't be made small enough) |
+| `DELETE /admin/settings/order-form-image` | | `200 { settings: Settings }` (no banner; the form looks as before) |
+
+The server turns the upload into a JPEG of at most 75 KB (up to 1000 px wide, upright, transparency on white), because
+WhatsApp silently drops forms with larger images. Upload with e.g. `fetch(url, { method: 'PUT', headers: { Authorization,
+'Content-Type': file.type }, body: file })`. The form shows it 160 px high, cropped to fill the width, so a wide picture
+(about 3:1) looks best. `Settings.hasOrderFormImage` says whether one is set.
+
+Changes to products, pincodes and settings (including the order form image) apply to the next order form a customer opens.
 
 ---
 

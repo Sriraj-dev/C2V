@@ -1,0 +1,1 @@
+ALTER TABLE "tenants" ADD COLUMN "order_form_image" text;
