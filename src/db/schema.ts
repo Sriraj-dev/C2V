@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -287,7 +288,8 @@ export const payments = pgTable(
   },
   (t) => [
     unique('payments_subscription_delivery_uq').on(t.subscriptionId, t.forDeliveryDate),
-    index('payments_order_idx').on(t.orderId),
+    // One payment per order (backlog #13); subscription mandate rows have no order.
+    uniqueIndex('payments_order_uq').on(t.orderId).where(sql`${t.orderId} is not null`),
     index('payments_tenant_idx').on(t.tenantId),
   ],
 ).enableRLS();

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../../src/db/client.js';
 import { findPaymentByProviderRef, insertPayment, markPayment } from '../../src/payments/payment-repo.js';
-import { createTestDb, seedTenantRow } from '../helpers/test-db.js';
+import { orders } from '../../src/db/schema.js';
+import { createTestDb, seedCustomer, seedTenantRow } from '../helpers/test-db.js';
 
 let db: Db;
 beforeEach(async () => {
@@ -24,6 +25,18 @@ describe('payment repo', () => {
   it('rejects a duplicate provider ref', async () => {
     await insertPayment(db, row);
     await expect(insertPayment(db, row)).rejects.toThrow();
+  });
+  it('allows only one payment per order (backlog #13)', async () => {
+    const c = await seedCustomer(db, 'test');
+    const [o] = await db.insert(orders).values({
+      tenantId: 'test', orderCode: 'TS-ONE', customerId: c.id, source: 'one_time', status: 'payment_pending', deliveryDate: '2026-01-07',
+      address: { name: 'A', line1: 'x', pincode: '560035' }, pincode: '560035', subtotalPaise: 9000, deliveryFeePaise: 0, totalPaise: 9000,
+    }).returning();
+    await insertPayment(db, { ...row, orderId: o!.id });
+    await expect(insertPayment(db, { ...row, orderId: o!.id, providerRef: 'c2v_ord_2' })).rejects.toThrow();
+    // Rows without an order (e.g. other kinds) are not limited.
+    await insertPayment(db, { ...row, providerRef: 'c2v_x_1' });
+    await insertPayment(db, { ...row, providerRef: 'c2v_x_2' });
   });
   it('marks status and stores raw', async () => {
     const p = await insertPayment(db, row);
