@@ -21,12 +21,12 @@ ships them.
    - `DELETE /admin/settings/order-form-image` → `{ settings }`.
    - `settings.hasOrderFormImage` says whether one is set. Hint for the vendor: a wide picture (about 3:1) looks best;
      it is shown 160 px high and cropped to fill the width.
-4. **"Customer not notified" warning (backlog #17).** `POST /admin/orders/:id/out-for-delivery` and `/delivered` now
-   return `{ order, notified }`. When `notified` is `false`, show a small warning that the WhatsApp message to the
-   customer failed (the status change itself succeeded).
-5. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
+4. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
    the dashboard has them; if not, build list (filter by status), detail (packs at today's prices, charges with their
    orders) and Cancel.
+
+Not wanted (user, 2026-12-04): a "customer not notified" warning after out-for-delivery / delivered. Keep the vendor UI
+simple; the API's `notified` field can be ignored.
 
 ## Coming later (API not built yet)
 
