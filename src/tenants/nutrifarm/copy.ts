@@ -72,4 +72,6 @@ export const nutrifarmCopy: TenantCopy = {
   locationSaved: () => 'Thanks, your location is saved. ✅',
   pendingPaymentNote: () =>
     'Already paid but it still shows *Payment pending*? It can take a few minutes to update. If it doesn’t, tap *Help* in the menu and we’ll sort it out.',
+  farmClosed: () =>
+    'Sorry, our farm is currently closed, so we are not taking orders right now. 🙏 Please try again later.',
 };

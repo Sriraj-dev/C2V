@@ -28,7 +28,8 @@ describe('/admin/settings', () => {
     const res = await t.app.request('/admin/settings', { headers: auth.headers });
     expect(res.status).toBe(200);
     const { settings } = (await res.json()) as any;
-    expect(Object.keys(settings).sort()).toEqual(['deliveryFeePaise', 'minOrderPaise', 'supportPhone', 'welcomeImageUrl']);
+    expect(Object.keys(settings).sort()).toEqual(['deliveryFeePaise', 'farmClosed', 'minOrderPaise', 'supportPhone', 'welcomeImageUrl']);
+    expect(settings.farmClosed).toBe(false);
   });
 
   it('partial PATCH persists and leaves other fields', async () => {
@@ -38,6 +39,14 @@ describe('/admin/settings', () => {
     const { settings } = (await res.json()) as any;
     expect(settings).toMatchObject({ deliveryFeePaise: 2000, minOrderPaise: 30000, welcomeImageUrl: 'https://x.example/a.jpg' });
     expect(await getTenantSettings(t.db, 'test')).toEqual(settings);
+  });
+
+  it('farmClosed toggles on and off and must be a boolean (backlog #28)', async () => {
+    expect(((await (await patch({ farmClosed: true })).json()) as any).settings.farmClosed).toBe(true);
+    expect((await getTenantSettings(t.db, 'test')).farmClosed).toBe(true);
+    expect(((await (await patch({ farmClosed: false })).json()) as any).settings.farmClosed).toBe(false);
+    expect((await patch({ farmClosed: 'yes' })).status).toBe(400);
+    expect((await patch({ farmClosed: null })).status).toBe(400);
   });
 
   it('trims whitespace before validating', async () => {

@@ -32,6 +32,7 @@ const patchBody = z
       .nullable(),
     deliveryFeePaise: paise,
     minOrderPaise: paise,
+    farmClosed: z.boolean(),
   })
   .partial()
   .strict()

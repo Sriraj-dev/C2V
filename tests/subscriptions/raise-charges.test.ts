@@ -84,6 +84,25 @@ describe('raiseDueCharges', () => {
     ]);
   });
 
+  it('farm closed on D-2 → no order or charge, date moves on, one polite farm-closed message; a re-run sends none (backlog #28)', async () => {
+    const { s } = await seedSub();
+    await db.update((await import('../../src/db/schema.js')).tenants).set({ farmClosed: true });
+    expect(await raiseDueCharges(deps, tenant, noSleep)).toEqual({ raised: 0, skipped: 1, failed: 0 });
+    expect(await raiseDueCharges(deps, tenant, noSleep)).toEqual({ raised: 0, skipped: 0, failed: 0 });
+    expect(await db.select().from(orders)).toHaveLength(0);
+    expect(await db.select().from(payments)).toHaveLength(0);
+    expect(raises()).toHaveLength(0);
+    const [row] = await db.select().from(subscriptions).where(eq(subscriptions.id, s.id));
+    expect(row!.nextDeliveryDate).toBe('2026-12-02');
+    expect(wa.sent.map((m) => (m.message as any).template)).toEqual([
+      {
+        name: 'subscription_skipped_farm_closed',
+        language: { code: 'en' },
+        components: [{ type: 'body', parameters: [{ type: 'text', text: 'Wed, 25 Nov' }, { type: 'text', text: 'Wed, 2 Dec' }] }],
+      },
+    ]);
+  });
+
   it('running again the same day adds nothing', async () => {
     await seedSub();
     await run();

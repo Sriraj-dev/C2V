@@ -52,6 +52,8 @@ export interface TenantCopy {
   locationSaved(): string;
   /** Appended to My Orders when an order is still awaiting payment. */
   pendingPaymentNote(): string;
+  /** Reply to Order / Subscribe (and to a submitted Flow) while the vendor has closed the farm (backlog #28). */
+  farmClosed(): string;
 }
 
 export interface TenantConfig {

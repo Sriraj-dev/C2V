@@ -70,6 +70,8 @@ export const tenants = pgTable('tenants', {
   welcomeImageUrl: text('welcome_image_url'),
   deliveryFeePaise: integer('delivery_fee_paise').notNull().default(0),
   minOrderPaise: integer('min_order_paise').notNull().default(0),
+  /** Vendor switch (backlog #28): while true the bot takes no new orders or subscriptions and skips subscription deliveries. */
+  farmClosed: boolean('farm_closed').notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }).enableRLS();

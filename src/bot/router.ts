@@ -14,12 +14,21 @@ import {
   sendOrderFlow,
   sendSubscribeFlow,
 } from './handlers.js';
+import { getTenantSettings } from '../tenants/settings-repo.js';
 import { sendMyOrders } from './my-orders.js';
 import { BTN_HELP, BTN_MY_ORDERS, BTN_ORDER, BTN_SUBSCRIBE, sendHelp, sendMenu } from './menu.js';
 
 export { BTN_HELP, BTN_MY_ORDERS, BTN_ORDER, BTN_SUBSCRIBE };
 
 const SKIP_PREFIX = 'skip:';
+
+/** Backlog #28: while the farm is closed, Order/Subscribe and submitted Flows get the closed message instead. */
+async function farmClosedReply(deps: AppDeps, tenant: TenantConfig, customer: Customer): Promise<boolean> {
+  if (!(await getTenantSettings(deps.db, tenant.id)).farmClosed) return false;
+  const text = tenant.copy.farmClosed();
+  await sendAndLog(deps, tenant, customer, textMsg(text), text);
+  return true;
+}
 
 async function dispatch(
   deps: AppDeps,
@@ -32,8 +41,10 @@ async function dispatch(
     if (msg.replyId.startsWith(SKIP_PREFIX)) return skipCharge(deps, tenant, customer, msg.replyId.slice(SKIP_PREFIX.length));
     switch (msg.replyId) {
       case BTN_ORDER:
+        if (await farmClosedReply(deps, tenant, customer)) return;
         return sendOrderFlow(deps, tenant, customer);
       case BTN_SUBSCRIBE:
+        if (await farmClosedReply(deps, tenant, customer)) return;
         return sendSubscribeFlow(deps, tenant, customer);
       case BTN_MY_ORDERS:
         return sendMyOrders(deps, tenant, customer);
@@ -41,6 +52,8 @@ async function dispatch(
         return sendHelp(deps, tenant, customer);
     }
   } else if (msg.kind === 'flow_submit') {
+    // A Flow opened before the farm closed and submitted after: refuse it too.
+    if ((msg.flowToken.startsWith('order:') || msg.flowToken.startsWith('subscribe:')) && (await farmClosedReply(deps, tenant, customer))) return;
     if (msg.flowToken.startsWith('order:')) return onOrderFlowSubmit(deps, tenant, customer, msg);
     if (msg.flowToken.startsWith('subscribe:')) return onSubscribeFlowSubmit(deps, tenant, customer, msg);
   } else if (msg.kind === 'location') {

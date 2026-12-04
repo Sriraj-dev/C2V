@@ -116,6 +116,17 @@ describe('handleInbound', () => {
     expect((wa.sent[4]!.message as any).text.body).toBe(tenant.copy.locationSaved());
   });
 
+  it('farm closed: Order, Subscribe and submitted Flows get the closed message; My Orders still works (backlog #28)', async () => {
+    await db.update((await import('../../src/db/schema.js')).tenants).set({ farmClosed: true });
+    await handleInbound(deps, tenant, button('menu:order'));
+    await handleInbound(deps, tenant, button('menu:subscribe'));
+    await handleInbound(deps, tenant, { ...base(), kind: 'flow_submit', flowToken: 'order:c:r', response: {} });
+    await handleInbound(deps, tenant, { ...base(), kind: 'flow_submit', flowToken: 'subscribe:c:r', response: {} });
+    expect(wa.sent.map((s) => (s.message as any).text?.body)).toEqual(Array(4).fill(tenant.copy.farmClosed()));
+    await handleInbound(deps, tenant, button('menu:my_orders'));
+    expect((wa.sent[4]!.message as any).text?.body).not.toBe(tenant.copy.farmClosed());
+  });
+
   it('image send fails -> list still sent with welcome text, no generic error', async () => {
     wa.failNext = new Error('image rejected');
     await handleInbound(deps, tenant, text());

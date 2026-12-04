@@ -6,6 +6,8 @@ export const UPCOMING_CHARGE_TEMPLATE = 'subscription_upcoming_charge';
 export const CHARGE_FAILED_TEMPLATE = 'subscription_charge_failed';
 /** Sent when a subscription charge is collected and its order confirmed (backlog #21). */
 export const SUB_ORDER_CONFIRMED_TEMPLATE = 'subscription_order_confirmed';
+/** Sent instead of the upcoming-charge message when the farm is closed and that delivery is skipped (backlog #28). */
+export const FARM_CLOSED_SKIP_TEMPLATE = 'subscription_skipped_farm_closed';
 export const SUBSCRIPTION_TEMPLATE_LANG = 'en';
 
 export interface TemplateDef {
@@ -52,6 +54,18 @@ export function subscriptionTemplates(): TemplateDef[] {
           type: 'BODY',
           text: 'Payment of ₹{{1}} received for your egg subscription. Your order {{2}} is confirmed for delivery on {{3}}. Thank you!',
           example: { body_text: [['258', 'NF-7K3QX9', 'Wed, 25 Nov']] },
+        },
+      ],
+    },
+    {
+      name: FARM_CLOSED_SKIP_TEMPLATE,
+      language: SUBSCRIPTION_TEMPLATE_LANG,
+      category: 'UTILITY',
+      components: [
+        {
+          type: 'BODY',
+          text: "Sorry for the inconvenience! Our farm is currently closed, so we can't deliver your eggs on {{1}}. This delivery is skipped and you won't be charged. Your subscription stays active, and your next delivery is on {{2}}.",
+          example: { body_text: [['Wed, 25 Nov', 'Wed, 2 Dec']] },
         },
       ],
     },

@@ -5,7 +5,10 @@ import { tenants } from '../db/schema.js';
 export type TenantSettings = {
   supportPhone: string | null;
   welcomeImageUrl: string | null;
-  deliveryFeePaise: number; minOrderPaise: number;
+  deliveryFeePaise: number;
+  minOrderPaise: number;
+  /** Backlog #28: no new orders or subscriptions; subscription deliveries are skipped. */
+  farmClosed: boolean;
 };
 
 export async function getTenantSettings(db: Db, tenantId: string): Promise<TenantSettings> {
@@ -16,6 +19,7 @@ export async function getTenantSettings(db: Db, tenantId: string): Promise<Tenan
     welcomeImageUrl: row.welcomeImageUrl,
     deliveryFeePaise: row.deliveryFeePaise,
     minOrderPaise: row.minOrderPaise,
+    farmClosed: row.farmClosed,
   };
 }
 
@@ -29,6 +33,7 @@ export async function updateTenantSettings(
   if (patch.welcomeImageUrl !== undefined) set.welcomeImageUrl = patch.welcomeImageUrl;
   if (patch.deliveryFeePaise !== undefined) set.deliveryFeePaise = patch.deliveryFeePaise;
   if (patch.minOrderPaise !== undefined) set.minOrderPaise = patch.minOrderPaise;
+  if (patch.farmClosed !== undefined) set.farmClosed = patch.farmClosed;
   if (Object.keys(set).length > 0) {
     const rows = await db.update(tenants).set({ ...set, updatedAt: new Date() }).where(eq(tenants.id, tenantId)).returning({ id: tenants.id });
     if (rows.length === 0) throw new Error(`Tenant settings not found: ${tenantId}`);

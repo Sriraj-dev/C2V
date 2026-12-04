@@ -125,6 +125,7 @@ interface Settings {
   welcomeImageUrl: string | null;    // https URL
   deliveryFeePaise: number;
   minOrderPaise: number;
+  farmClosed: boolean;               // true = bot takes no new orders/subscriptions; subscription deliveries skipped
 }
 
 interface Partner {
@@ -260,11 +261,14 @@ characters or `null` (empty text becomes `null`), `active` default `true`.
 | Method & path | Body | Response |
 |---|---|---|
 | `GET /admin/settings` | | `200 { settings: Settings }` |
-| `PATCH /admin/settings` | any of `{ supportPhone, welcomeImageUrl, deliveryFeePaise, minOrderPaise }` | `200 { settings: Settings }` |
+| `PATCH /admin/settings` | any of `{ supportPhone, welcomeImageUrl, deliveryFeePaise, minOrderPaise, farmClosed }` | `200 { settings: Settings }` |
 
 `supportPhone`: an Indian mobile (10 digits, or with `91`/`+91`), saved as `91XXXXXXXXXX`, or `null` to clear.
 `welcomeImageUrl`: an `https` URL up to 2000 characters, or `null` to clear. `deliveryFeePaise` and `minOrderPaise`:
-integers 0-10,000,000.
+integers 0-10,000,000. `farmClosed`: boolean, the **Farm closed** toggle. While `true`, customers tapping Order or
+Subscribe (or submitting a form opened earlier) are told "Sorry, our farm is currently closed… Please try again
+later."; subscription deliveries that come due are skipped (no order, no charge) and the customer gets a polite
+WhatsApp message. Orders already confirmed are unaffected and still need delivering.
 
 Changes to products, pincodes and settings apply to the next order form a customer opens.
 

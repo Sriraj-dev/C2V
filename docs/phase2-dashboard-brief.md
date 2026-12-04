@@ -88,7 +88,7 @@ logged-in vendor's `tenant_id`. A C2V-operator (super-admin) view across tenants
   convention), active, note.
 - **Delivery partners:** name, phone (12-digit `91…`), active.
 - **Tenant settings** (`tenants` row): support phone (Help button), delivery fee (paise), minimum order
-  (paise), welcome image URL.
+  (paise), welcome image URL, and `farmClosed` (a **Farm closed** toggle switch; see `docs/admin-api.md` Settings).
 - Changes take effect on the customer's next order form. No Meta re-publishing is needed.
 
 ### 4.9 Delivery partner link (user decision 2026-11-15)

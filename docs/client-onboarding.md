@@ -123,7 +123,7 @@ ENV=prod pnpm db:seed          # inserts the new tenant's rows (idempotent)
    create it with `--draft` and publish later with `--flow-id <id>`.
 5. While the number is unverified or testing: Meta only delivers to numbers on the app's recipient list.
 6. **Subscriptions only:** `ENV=prod pnpm templates:create <id>` submits `subscription_upcoming_charge`,
-   `subscription_charge_failed` and `subscription_order_confirmed` (register the tenant in `scripts/templates.ts` first); wait for all to be
+   `subscription_charge_failed`, `subscription_order_confirmed` and `subscription_skipped_farm_closed` (register the tenant in `scripts/templates.ts` first); wait for all to be
    APPROVED. Then `ENV=prod pnpm flows:publish <id> --kind subscribe` and set `<ID>_SUBSCRIBE_FLOW_ID` to the
    printed id (Cloud Run `--update-env-vars`). Check account health in WhatsApp Manager first: a missing payment
    method (141006) blocks templates and Flows from being sent.

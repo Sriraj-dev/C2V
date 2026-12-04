@@ -150,7 +150,11 @@ Vendors manage these in the dashboard (the operator can still change them in the
 - **Products:** name, price, active/hidden, display order (up to 8 shown in the order form).
 - **Delivery areas:** pincode, delivery weekday, active.
 - **Delivery partners:** name, phone, active.
-- **Settings:** support phone (Help button), delivery fee, minimum order, welcome image.
+- **Settings:** support phone (Help button), delivery fee, minimum order, welcome image, and the **Farm closed**
+  switch. While the farm is closed, customers who tap Order Eggs or Subscribe get "Sorry, our farm is currently
+  closed… Please try again later." Subscription deliveries that come due (two days ahead) are skipped: no order,
+  no charge, and the customer gets a polite message with their next delivery date. Orders already confirmed are
+  not affected. Switch it off to take orders again.
 
 Price and product changes apply to the next order form a customer opens; the WhatsApp form itself does
 not need re-publishing.
