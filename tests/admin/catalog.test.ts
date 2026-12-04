@@ -145,7 +145,8 @@ describe('/admin/pincodes', () => {
     expect(res.status).toBe(201);
     const { pincode } = (await res.json()) as any;
     expect(pincode).toMatchObject({ pincode: '500081', deliveryWeekday: 3, note: 'Madhapur', active: true });
-    expect(Object.keys(pincode).sort()).toEqual(['active', 'createdAt', 'deliveryWeekday', 'id', 'note', 'pincode']);
+    expect(Object.keys(pincode).sort()).toEqual(['active', 'areaName', 'createdAt', 'deliveryWeekday', 'id', 'note', 'pincode']);
+    expect(pincode.areaName).toBeNull(); // 500081 is not in the bundled Bangalore list
     await send('POST', '/pincodes', { pincode: '500001', deliveryWeekday: 0, note: '   ' });
     const list = (await (await send('GET', '/pincodes')).json()) as any;
     expect(list.items.map((p: any) => p.pincode)).toEqual(['500001', '500081']);
@@ -187,6 +188,18 @@ describe('/admin/pincodes', () => {
     expect((await send('PATCH', `/pincodes/${id}`, { deliveryWeekday: 9 })).status).toBe(400);
   });
 
+  it('area name: filled from the list when omitted, custom or cleared when given, editable (backlog #24)', async () => {
+    const auto = (await (await send('POST', '/pincodes', { pincode: '560034', deliveryWeekday: 3 })).json()) as any;
+    expect(auto.pincode.areaName).toBe('Koramangala');
+    const custom = (await (await send('POST', '/pincodes', { pincode: '560102', deliveryWeekday: 3, areaName: '  HSR Sector 2 ' })).json()) as any;
+    expect(custom.pincode.areaName).toBe('HSR Sector 2');
+    const none = (await (await send('POST', '/pincodes', { pincode: '560038', deliveryWeekday: 3, areaName: '' })).json()) as any;
+    expect(none.pincode.areaName).toBeNull();
+    const res = await send('PATCH', `/pincodes/${none.pincode.id}`, { areaName: 'Indiranagar 100ft Rd' });
+    expect(((await res.json()) as any).pincode.areaName).toBe('Indiranagar 100ft Rd');
+    expect((await send('PATCH', `/pincodes/${none.pincode.id}`, { areaName: 'x'.repeat(61) })).status).toBe(400);
+  });
+
   it('other tenant pincodes are 404 and invisible', async () => {
     const [theirs] = await t.db.insert(pincodes).values({ tenantId: 'other', pincode: '500081', deliveryWeekday: 1 }).returning();
     expect((await send('PATCH', `/pincodes/${theirs!.id}`, { active: false })).status).toBe(404);
@@ -195,3 +208,25 @@ describe('/admin/pincodes', () => {
     expect((((await (await send('GET', '/pincodes')).json()) as any).items as any[]).length).toBe(1);
   });
 });
+
+describe('/admin/areas/search (backlog #24)', () => {
+  it('requires auth', async () => {
+    expect((await send('GET', '/areas/search?q=kora', undefined, {})).status).toBe(401);
+  });
+
+  it('finds every pincode of an area and marks the ones already added', async () => {
+    await send('POST', '/pincodes', { pincode: '560034', deliveryWeekday: 3 });
+    const { items } = (await (await send('GET', '/areas/search?q=kora')).json()) as any;
+    const kora = items.filter((i: any) => i.areaName === 'Koramangala');
+    expect(kora.map((i: any) => i.pincode).sort()).toEqual(['560034', '560095']);
+    expect(kora.find((i: any) => i.pincode === '560034').added).toBe(true);
+    expect(kora.find((i: any) => i.pincode === '560095').added).toBe(false);
+    expect(Object.keys(items[0]).sort()).toEqual(['added', 'areaName', 'otherNames', 'pincode']);
+  });
+
+  it('empty q → no items; q over 60 characters → 400', async () => {
+    expect(((await (await send('GET', '/areas/search?q=')).json()) as any).items).toEqual([]);
+    expect((await send('GET', `/areas/search?q=${'a'.repeat(61)}`)).status).toBe(400);
+  });
+});
+

@@ -4,6 +4,7 @@ import type { AppDeps } from '../../deps.js';
 import { normalizePincode } from '../../domain/pincode.js';
 import { ApiError, parseBody, type AdminEnv } from '../http.js';
 import { createPincode, listPincodes, updatePincode } from './pincodes-repo.js';
+import { searchAreas } from '../../domain/areas/index.js';
 import { createProduct, listProducts, updateProduct } from './products-repo.js';
 
 const sku = z
@@ -34,6 +35,14 @@ const note = z
   .transform((s) => (s === '' ? null : s))
   .nullable();
 
+/** Area name: trimmed, up to 60 characters; empty text clears it (null). */
+const areaName = z
+  .string()
+  .trim()
+  .max(60)
+  .transform((s) => (s === '' ? null : s))
+  .nullable();
+
 const pincodeCreate = z
   .object({
     pincode: z
@@ -45,12 +54,13 @@ const pincodeCreate = z
       }),
     deliveryWeekday: weekday,
     note: note.optional(),
+    areaName: areaName.optional(),
     active: z.boolean().optional(),
   })
   .strict();
 
 const pincodePatch = z
-  .object({ deliveryWeekday: weekday, note, active: z.boolean() })
+  .object({ deliveryWeekday: weekday, note, areaName, active: z.boolean() })
   .partial()
   .strict()
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'Provide at least one field');
@@ -79,6 +89,16 @@ export function catalogRoutes(deps: AppDeps): Hono<AdminEnv> {
   });
 
   r.get('/pincodes', async (c) => c.json({ items: await listPincodes(deps.db, c.get('tenant').id) }));
+
+  // Backlog #24: search the bundled area list (name, other locality names or pincode digits).
+  r.get('/areas/search', async (c) => {
+    const q = (c.req.query('q') ?? '').trim();
+    if (q.length > 60) throw new ApiError(400, 'validation_error', 'q must be at most 60 characters');
+    const own = await listPincodes(deps.db, c.get('tenant').id);
+    const added = new Set(own.map((p) => p.pincode));
+    const items = searchAreas(q, 20, own).map((a) => ({ pincode: a.pincode, areaName: a.area, otherNames: a.others, added: added.has(a.pincode) }));
+    return c.json({ items });
+  });
 
   r.post('/pincodes', async (c) => {
     const body = await parseBody(c, pincodeCreate);

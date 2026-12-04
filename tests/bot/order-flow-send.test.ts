@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { sendOrderFlow } from '../../src/bot/order-flow-handler.js';
 import { decodeOrderFlowToken, NO_BANNER_IMAGE } from '../../src/channels/whatsapp/flows.js';
 import type { Db } from '../../src/db/client.js';
+import { pincodes } from '../../src/db/schema.js';
 import type { AppDeps } from '../../src/deps.js';
 import { FakeWhatsAppSender, testDeps } from '../helpers/fakes.js';
 import { setOrderFormImage } from '../../src/tenants/settings-repo.js';
@@ -44,6 +45,20 @@ describe('sendOrderFlow', () => {
     expect(data.prefill_name).toBe('Asha');
     expect(data.prefill_pincode).toBe('560034');
     expect(data.prefill_landmark).toBe('');
+  });
+
+  it('the intro lists the active pincodes\' area names (backlog #24)', async () => {
+    await seedProduct(db, 'test');
+    await db.insert(pincodes).values([
+      { tenantId: 'test', pincode: '560102', deliveryWeekday: 3, areaName: 'HSR Layout' },
+      { tenantId: 'test', pincode: '560034', deliveryWeekday: 3, areaName: 'Koramangala' },
+      { tenantId: 'test', pincode: '560095', deliveryWeekday: 3, areaName: 'Koramangala' },
+      { tenantId: 'test', pincode: '560066', deliveryWeekday: 3, areaName: 'Whitefield', active: false },
+      { tenantId: 'test', pincode: '560038', deliveryWeekday: 3, areaName: null },
+    ]);
+    const customer = await seedCustomer(db, 'test', { waId: '919811112222' });
+    await sendOrderFlow(deps, testTenant(), customer);
+    expect((wa.sent[0]!.message as any).interactive.body.text).toContain('*We deliver to:*\nHSR Layout and Koramangala');
   });
 
   it('sends the order form banner when set, hides it otherwise (backlog #29)', async () => {

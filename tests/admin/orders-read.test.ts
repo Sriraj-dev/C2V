@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { deliveryPartners, orderItems, orders, payments } from '../../src/db/schema.js';
+import { pincodes, deliveryPartners, orderItems, orders, payments } from '../../src/db/schema.js';
 import { setupAdminTest, type AdminLogin, type AdminTest } from '../helpers/admin.js';
 import { seedCustomer, seedProduct } from '../helpers/test-db.js';
 
@@ -111,6 +111,15 @@ describe('GET /admin/orders/active', () => {
     expect(first.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(body.items[1].partner).toBeNull();
     expect(body.items[1].mapUrl).toBeNull();
+    expect(first.areaName).toBe('Carmelaram'); // no pincode row → the bundled list's name
+  });
+
+  it("areaName prefers the vendor's name for the pincode (backlog #24)", async () => {
+    await t.db.insert(pincodes).values({ tenantId: 'test', pincode: '560035', deliveryWeekday: 3, areaName: 'Sarjapur Road' });
+    await t.db.insert(pincodes).values({ tenantId: 'other', pincode: '560035', deliveryWeekday: 3, areaName: 'Not ours' });
+    await seedOrder('confirmed');
+    const body = (await (await get('/admin/orders/active')).json()) as any;
+    expect(body.items[0].areaName).toBe('Sarjapur Road');
   });
 
   it('requires a session', async () => {

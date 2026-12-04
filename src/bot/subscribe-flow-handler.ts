@@ -2,7 +2,7 @@ import { ctaUrlMsg, flowMsg, framed, textMsg } from '../channels/whatsapp/builde
 import { decodeSubscribeFlowToken, encodeSubscribeFlowToken, orderFlowData } from '../channels/whatsapp/flows.js';
 import type { InboundMessage } from '../channels/whatsapp/parse.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
-import { findActivePincode, listActiveProducts } from '../catalog/catalog-repo.js';
+import { findActivePincode, listActiveProducts, listServedAreas } from '../catalog/catalog-repo.js';
 import { saveDefaultAddress, saveEmail, type Customer } from '../customers/customer-repo.js';
 import type { AppDeps } from '../deps.js';
 import { firstSubscriptionDelivery, formatDeliveryDate, frequencyLabel, type Frequency } from '../domain/delivery-date.js';
@@ -115,7 +115,7 @@ export async function onSubscribeFlowSubmit(
     return reply(deps, tenant, customer, copy.belowMinimum(formatPaise(settings.minOrderPaise)));
   }
   const pin = await findActivePincode(deps.db, tenant.id, address.pincode);
-  if (!pin) return reply(deps, tenant, customer, copy.notServiceable(address.pincode));
+  if (!pin) return reply(deps, tenant, customer, copy.notServiceable(address.pincode, await listServedAreas(deps.db, tenant.id)));
 
   await saveDefaultAddress(deps.db, customer.id, address);
   await saveEmail(deps.db, customer.id, email);

@@ -10,12 +10,13 @@ describe('nutrifarm copy', () => {
       c.welcome(null),
       c.help({ canCall: true }),
       c.help({ canCall: false }),
-      c.orderFlowIntro(),
+      c.orderFlowIntro(['Koramangala']),
+      c.orderFlowIntro([]),
       c.subscribeFlowIntro(),
       c.subscribeComingSoon(),
       c.noItems(),
       c.invalidPincode('56003'),
-      c.notServiceable('560001'),
+      c.notServiceable('560001', ['HSR Layout']),
       c.orderSummary({ orderCode: 'NF-ABC234', lines, total: '₹180', deliveryDate: 'Wed, 18 Nov' }),
       c.orderConfirmed({ orderCode: 'NF-ABC234', deliveryDate: 'Wed, 18 Nov' }),
       c.linkExpired({ orderCode: 'NF-ABC234' }),
@@ -40,9 +41,12 @@ describe('nutrifarm copy', () => {
       'Order *X*\n\n• White Eggs – 6 pack × 2 — ₹180\n\n💰 *Total: ₹1*\n📅 Delivery: *d*',
     );
     expect(c.frames().orderSummary.footer).toBe('Payment link is valid for 30 minutes');
-    expect(c.orderFlowIntro()).toContain(
-      '📍 *We deliver to:*\nKoramangala, HSR Layout, BTM Layout, Bommanahalli and Marathahalli',
+    expect(c.orderFlowIntro(['HSR Layout', 'Indiranagar', 'Koramangala'])).toContain(
+      '📍 *We deliver to:*\nHSR Layout, Indiranagar and Koramangala',
     );
+    expect(c.orderFlowIntro([])).not.toContain('We deliver to');
+    expect(c.notServiceable('560001', ['Jayanagar'])).toContain('*We deliver to:*\nJayanagar');
+    expect(c.notServiceable('560001', [])).toBe("😔 *Sorry, we don't deliver to 560001 yet.*");
   });
 });
 

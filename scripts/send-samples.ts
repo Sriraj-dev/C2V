@@ -8,7 +8,7 @@ import { GraphWhatsAppSender, sendAndLog, type WhatsAppSender } from '../src/cha
 import { sendHelp, sendMenu } from '../src/bot/menu.js';
 import { sendMyOrders } from '../src/bot/my-orders.js';
 import { buildOrderSummary, orderSummaryWithPayButton, sendOrderFlow } from '../src/bot/order-flow-handler.js';
-import { listActiveProducts } from '../src/catalog/catalog-repo.js';
+import { listActiveProducts, listServedAreas } from '../src/catalog/catalog-repo.js';
 import { nextDeliveryDate } from '../src/domain/delivery-date.js';
 import { formatPaise } from '../src/domain/money.js';
 import { generateOrderCode } from '../src/domain/order-code.js';
@@ -81,7 +81,7 @@ const SAMPLES: Record<string, (deps: AppDeps, t: TenantConfig, c: Customer) => P
   },
   no_items: (deps, t, c) => sendText(deps, t, c, t.copy.noItems()),
   bad_pincode: (deps, t, c) => sendText(deps, t, c, t.copy.invalidPincode('56003')),
-  not_serviceable: (deps, t, c) => sendText(deps, t, c, t.copy.notServiceable('110001')),
+  not_serviceable: async (deps, t, c) => sendText(deps, t, c, t.copy.notServiceable('110001', await listServedAreas(deps.db, t.id))),
   below_min: async (deps, t, c) => {
     const settings = await getTenantSettings(deps.db, t.id);
     await sendText(deps, t, c, t.copy.belowMinimum(formatPaise(settings.minOrderPaise > 0 ? settings.minOrderPaise : 10000)));

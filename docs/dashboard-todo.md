@@ -21,7 +21,15 @@ ships them.
    - `DELETE /admin/settings/order-form-image` → `{ settings }`.
    - `settings.hasOrderFormImage` says whether one is set. Hint for the vendor: a wide picture (about 3:1) looks best;
      it is shown 160 px high and cropped to fill the width.
-4. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
+4. **Area names on pincodes (backlog #24).** Show pincodes as "560034 · Koramangala" (`areaName`) in the pincode list
+   and on orders (`OrderView.areaName`).
+   - **Add pincode by area:** a search box calling `GET /admin/areas/search?q=` as the vendor types. Each result shows
+     "Koramangala (560034)" and whether it is already added (`added`). Picking one calls `POST /admin/pincodes`
+     `{ pincode, deliveryWeekday }`; the area name fills in automatically. Typing a 6-digit pincode directly still works.
+   - **Add all:** when the results contain several pincodes for the same area, a button that adds each one not yet added.
+   - **Edit name:** the area name is editable on each pincode (`PATCH /admin/pincodes/:id { areaName }`; empty clears it).
+   - Tell the vendor in one line: only the pincodes added are served, even within one area.
+5. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
    the dashboard has them; if not, build list (filter by status), detail (packs at today's prices, charges with their
    orders) and Cancel.
 
@@ -32,8 +40,7 @@ simple; the API's `notified` field can be ignored.
 
 - **Human takeover** (after release): a "Pause bot" toggle in the Chats screen. Planned API:
   `PATCH /admin/chats/:customerId/bot { paused }`, and `botPaused` on the chat list and chat screen.
-- **Area names next to pincodes** (backlog #24) and **several delivery weekdays per pincode** (backlog #26): both change
-  the pincode editor and order views; details when those are built.
+- **Delivery days redesign** (backlog #26, being discussed): will change how delivery days are set per pincode.
 
 ## Done
 

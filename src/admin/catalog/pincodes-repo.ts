@@ -1,12 +1,15 @@
 import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { pincodes, type PincodeRow } from '../../db/schema.js';
+import { areaForPincode } from '../../domain/areas/index.js';
 
 export interface PincodeView {
   id: string;
   pincode: string;
   deliveryWeekday: number;
   note: string | null;
+  /** e.g. 'Koramangala'; null when unknown. */
+  areaName: string | null;
   active: boolean;
   createdAt: string;
 }
@@ -15,12 +18,15 @@ export interface PincodeInput {
   pincode: string;
   deliveryWeekday: number;
   note?: string | null;
+  /** Omitted → filled from the bundled area list; null → no name. */
+  areaName?: string | null;
   active?: boolean;
 }
 
 export interface PincodePatch {
   deliveryWeekday?: number;
   note?: string | null;
+  areaName?: string | null;
   active?: boolean;
 }
 
@@ -30,6 +36,7 @@ function toView(r: PincodeRow): PincodeView {
     pincode: r.pincode,
     deliveryWeekday: r.deliveryWeekday,
     note: r.note,
+    areaName: r.areaName,
     active: r.active,
     createdAt: r.createdAt.toISOString(),
   };
@@ -49,6 +56,7 @@ export async function createPincode(db: Db, tenantId: string, input: PincodeInpu
       pincode: input.pincode,
       deliveryWeekday: input.deliveryWeekday,
       note: input.note ?? null,
+      areaName: input.areaName === undefined ? areaForPincode(input.pincode) : input.areaName,
       active: input.active ?? true,
     })
     .returning();

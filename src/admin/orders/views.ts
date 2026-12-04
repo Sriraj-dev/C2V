@@ -1,8 +1,10 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
+import { areaForPincode } from '../../domain/areas/index.js';
 import {
   customers,
   deliveryPartners,
+  pincodes,
   orderItems,
   orders,
   payments,
@@ -23,6 +25,8 @@ export interface OrderView {
   subscriptionId: string | null;
   deliveryDate: string;
   pincode: string;
+  /** The vendor's name for this pincode (else the bundled list's), e.g. 'Koramangala'; null when unknown. */
+  areaName: string | null;
   address: Address;
   location: GeoLocation | null;
   mapUrl: string | null;
@@ -54,7 +58,8 @@ export async function toOrderViews(db: Db, tenantId: string, rows: OrderRow[]): 
   const customerIds = uniq(rows.map((r) => r.customerId));
   const partnerIds = uniq(rows.flatMap((r) => (r.assignedPartnerId ? [r.assignedPartnerId] : [])));
 
-  const [itemRows, customerRows, partnerRows, paymentRows] = await Promise.all([
+  const pins = uniq(rows.map((r) => r.pincode));
+  const [itemRows, customerRows, partnerRows, paymentRows, pincodeRows] = await Promise.all([
     db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds)).orderBy(asc(orderItems.position), asc(orderItems.createdAt)),
     db.select().from(customers).where(and(eq(customers.tenantId, tenantId), inArray(customers.id, customerIds))),
     partnerIds.length
@@ -67,7 +72,12 @@ export async function toOrderViews(db: Db, tenantId: string, rows: OrderRow[]): 
       .select()
       .from(payments)
       .where(and(eq(payments.tenantId, tenantId), inArray(payments.kind, ['link', 'subscription_charge']), inArray(payments.orderId, orderIds))),
+    db
+      .select({ pincode: pincodes.pincode, areaName: pincodes.areaName })
+      .from(pincodes)
+      .where(and(eq(pincodes.tenantId, tenantId), inArray(pincodes.pincode, pins))),
   ]);
+  const areaByPincode = new Map(pincodeRows.map((p) => [p.pincode, p.areaName]));
 
   const itemsByOrder = new Map<string, OrderView['items']>();
   for (const i of itemRows) {
@@ -102,6 +112,7 @@ export async function toOrderViews(db: Db, tenantId: string, rows: OrderRow[]): 
       subscriptionId: r.subscriptionId ?? null,
       deliveryDate: r.deliveryDate,
       pincode: r.pincode,
+      areaName: areaByPincode.get(r.pincode) ?? areaForPincode(r.pincode),
       address: r.address,
       location: r.location ?? null,
       mapUrl: r.location ? `https://maps.google.com/?q=${r.location.lat},${r.location.lng}` : null,

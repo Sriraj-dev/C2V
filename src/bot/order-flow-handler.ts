@@ -1,7 +1,7 @@
 import { flowMsg, framed, textMsg } from '../channels/whatsapp/builders.js';
 import { decodeOrderFlowToken, encodeOrderFlowToken, orderFlowData } from '../channels/whatsapp/flows.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
-import { findActivePincode, listActiveProducts, type Product } from '../catalog/catalog-repo.js';
+import { findActivePincode, listActiveProducts, listServedAreas, type Product } from '../catalog/catalog-repo.js';
 import { saveDefaultAddress, type Customer } from '../customers/customer-repo.js';
 import type { InboundMessage } from '../channels/whatsapp/parse.js';
 import { nextDeliveryDate } from '../domain/delivery-date.js';
@@ -39,7 +39,7 @@ export async function sendOrderFlow(deps: AppDeps, tenant: TenantConfig, custome
     return sendMenu(deps, tenant, customer);
   }
   const { data, slotMap } = flowData;
-  const body = tenant.copy.orderFlowIntro();
+  const body = tenant.copy.orderFlowIntro(await listServedAreas(deps.db, tenant.id));
   await sendAndLog(
     deps,
     tenant,
@@ -105,7 +105,7 @@ export async function onOrderFlowSubmit(
     return reply(deps, tenant, customer, copy.belowMinimum(formatPaise(settings.minOrderPaise)));
   }
   const pin = await findActivePincode(deps.db, tenant.id, address.pincode);
-  if (!pin) return reply(deps, tenant, customer, copy.notServiceable(address.pincode));
+  if (!pin) return reply(deps, tenant, customer, copy.notServiceable(address.pincode, await listServedAreas(deps.db, tenant.id)));
 
   await saveDefaultAddress(deps.db, customer.id, address);
   const order = await createOrder(deps, tenant, customer, {

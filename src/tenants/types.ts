@@ -21,13 +21,14 @@ export interface TenantCopy {
   frames(): Record<'menu' | 'help' | 'orderFlow' | 'subscribeFlow' | 'orderSummary' | 'subscriptionSummary', MessageFrame>;
   /** Text of the call button under the late-skip replies (max 20 chars). */
   callButton(): string;
-  orderFlowIntro(): string;
+  /** `areas`: names of the active delivery pincodes (backlog #24); empty → no "We deliver to" line. */
+  orderFlowIntro(areas: string[]): string;
   subscribeFlowIntro(): string;
   /** Reply to the Subscribe menu item while subscriptions are not available. */
   subscribeComingSoon(): string;
   noItems(): string;
   invalidPincode(raw: string): string;
-  notServiceable(pincode: string): string;
+  notServiceable(pincode: string, areas: string[]): string;
   invalidAddress(): string;
   invalidPhone(): string;
   /** `min` already formatted, e.g. '₹90'. */

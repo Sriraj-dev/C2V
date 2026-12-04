@@ -150,7 +150,9 @@ Example: `ENV=prod pnpm orders nutrifarm NF-7K3QX9 assign 9398651343`.
 
 Vendors manage these in the dashboard (the operator can still change them in the database):
 - **Products:** name, price, active/hidden, display order (up to 8 shown in the order form).
-- **Delivery areas:** pincode, delivery weekday, active.
+- **Delivery areas:** pincode, area name (e.g. Koramangala; filled in automatically for Bangalore and editable), delivery
+  weekday, active. Search by area name to add a pincode. Only the pincodes added are served, even within one area. The
+  bot's "We deliver to" list is built from the active areas.
 - **Delivery partners:** name, phone, active.
 - **Settings:** support phone (Help button), delivery fee, minimum order, welcome image, and the **Farm closed**
   switch. While the farm is closed, customers who tap Order Eggs or Subscribe get "Sorry, our farm is currently

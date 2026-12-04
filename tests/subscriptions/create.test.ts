@@ -118,7 +118,7 @@ describe('onSubscribeFlowSubmit', () => {
   it('unserviceable pincode → message, no subscription', async () => {
     const { c, slotMap } = await setup();
     await onSubscribeFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, pincode: '560001', qty_1: '1' }));
-    expect(text()).toBe(tenant.copy.notServiceable('560001'));
+    expect(text()).toBe(tenant.copy.notServiceable('560001', []));
     expect(await subCount()).toBe(0);
   });
 

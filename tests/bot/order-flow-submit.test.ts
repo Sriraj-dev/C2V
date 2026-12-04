@@ -172,7 +172,7 @@ describe('onOrderFlowSubmit', () => {
   it('unserviceable pincode', async () => {
     const { c, slotMap } = await setup();
     await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, pincode: '110001', qty_1: '1' }));
-    expect(text()).toBe(tenant.copy.notServiceable('110001'));
+    expect(text()).toBe(tenant.copy.notServiceable('110001', []));
     expect(await orderCount()).toBe(0);
   });
 

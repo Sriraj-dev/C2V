@@ -120,6 +120,8 @@ export const pincodes = pgTable(
     deliveryWeekday: smallint('delivery_weekday').notNull(),
     active: boolean('active').notNull().default(true),
     note: text('note'),
+    /** Area name shown with the pincode, e.g. 'Koramangala' (backlog #24). Filled from the bundled list on create; vendor-editable. */
+    areaName: text('area_name'),
     createdAt: createdAt(),
   },
   (t) => [unique('pincodes_tenant_pincode_uq').on(t.tenantId, t.pincode)],

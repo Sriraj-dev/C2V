@@ -71,6 +71,7 @@ interface OrderView {
   subscriptionId: string | null;  // set for subscription orders
   deliveryDate: string;       // YYYY-MM-DD
   pincode: string;
+  areaName: string | null;    // the vendor's name for this pincode, else the bundled list's (e.g. 'Koramangala'); null if unknown
   address: Address;           // snapshot taken at order time; phone (10 digits) only if the customer typed one
   location: GeoLocation | null;
   mapUrl: string | null;      // https://maps.google.com/?q=<lat>,<lng>
@@ -116,6 +117,7 @@ interface Pincode {
   pincode: string;                   // 6 digits
   deliveryWeekday: number;           // 0 = Sunday ... 6 = Saturday
   note: string | null;
+  areaName: string | null;           // e.g. 'Koramangala'; show as "560034 · Koramangala"
   active: boolean;
   createdAt: string;
 }
@@ -251,11 +253,26 @@ highest + 1), `active` default `true`.
 | Method & path | Body | Response |
 |---|---|---|
 | `GET /admin/pincodes` | | `200 { items: Pincode[] }` (sorted by pincode) |
-| `POST /admin/pincodes` | `{ pincode, deliveryWeekday, note?, active? }` | `201 { pincode: Pincode }` · 409 `conflict` (already exists for this tenant) |
-| `PATCH /admin/pincodes/:id` | any of `{ deliveryWeekday, note, active }` (the pincode itself can't change; add a new one) | `200 { pincode: Pincode }` · 404 |
+| `POST /admin/pincodes` | `{ pincode, deliveryWeekday, note?, areaName?, active? }` | `201 { pincode: Pincode }` · 409 `conflict` (already exists for this tenant) |
+| `PATCH /admin/pincodes/:id` | any of `{ deliveryWeekday, note, areaName, active }` (the pincode itself can't change; add a new one) | `200 { pincode: Pincode }` · 404 |
+| `GET /admin/areas/search?q=` | | `200 { items: AreaMatch[] }` (at most 20; empty `q` → none) · 400 if `q` is over 60 characters |
 
 `pincode` is 6 digits, first digit 1-9 (spaces are stripped), `deliveryWeekday` an integer 0-6, `note` up to 120
-characters or `null` (empty text becomes `null`), `active` default `true`.
+characters or `null` (empty text becomes `null`), `active` default `true`. `areaName` up to 60 characters (trimmed;
+empty text becomes `null`); **left out on create, it is filled from the bundled area list** (Bangalore, from India
+Post's directory), or `null` when the pincode isn't in it.
+
+**Area search** (backlog #24) looks up the bundled list by area name, other locality names or pincode digits, so the
+vendor can add a pincode by typing "Kora" instead of knowing 560034. One area can span several pincodes (e.g.
+Koramangala is 560034 and 560095): each comes back as its own item, and only the pincodes added are served. "Add all"
+= one `POST /admin/pincodes` per item that is not `added` yet.
+
+```ts
+type AreaMatch = { pincode: string; areaName: string; otherNames: string[]; added: boolean }; // added: already in this tenant's pincodes
+```
+
+The bot builds the "📍 We deliver to:" lines in its messages from the active pincodes' area names, so naming and
+switching pincodes on or off keeps those messages correct.
 
 **Settings**
 

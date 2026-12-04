@@ -3,7 +3,9 @@ import type { CopyLine, TenantCopy } from '../types.js';
 // Formatting (backlog #22): short blocks with blank lines between, *bold* for what matters, a few emojis (the egg
 // emoji sparingly), and headers/footers on messages with buttons (WhatsApp allows them only there).
 const lineText = (l: CopyLine) => `• ${l.name} × ${l.qty} — ${l.lineTotal}`;
-const AREAS = 'Koramangala, HSR Layout, BTM Layout, Bommanahalli and Marathahalli';
+/** "📍 We deliver to:" block from the vendor's active area names (backlog #24); nothing when there are none. */
+const weDeliverTo = (areas: string[]) => (areas.length ? `\n\n📍 *We deliver to:*\n${joinAnd(areas)}` : '');
+const joinAnd = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const toCancel = (canCall: boolean) =>
   canCall ? 'To cancel it, please give us a call using the button below.' : 'To cancel it, please tap *Help* in the menu.';
 
@@ -27,15 +29,14 @@ export const nutrifarmCopy: TenantCopy = {
     subscriptionSummary: { header: '🔁 Your subscription', footer: "We'll message you 2 days before each delivery" },
   }),
   callButton: () => '📞 Call us',
-  orderFlowIntro: () =>
-    `Pick your packs and add your delivery address. It takes less than a minute!\n\n📍 *We deliver to:*\n${AREAS}`,
+  orderFlowIntro: (areas) => `Pick your packs and add your delivery address. It takes less than a minute!${weDeliverTo(areas)}`,
   subscribeFlowIntro: () =>
     "Get fresh eggs on a schedule and never run out.\n\n*How it works:*\n1️⃣ Pick your packs\n2️⃣ Choose how often: every week, 2 weeks or 4 weeks\n3️⃣ Approve UPI AutoPay\n\nWe'll message you *2 days before* each delivery, and you can skip any cycle.",
   subscribeComingSoon: () =>
     '🚧 *Subscriptions are coming soon!*\n\nMeanwhile, tap *Order Eggs* in the menu to place a one-time order.',
   noItems: () => '🙈 *No packs were selected.*\nPlease pick at least one pack and try again.',
   invalidPincode: (raw) => `⚠️ *"${raw}" isn't a valid pincode.*\nPlease enter a 6-digit pincode and try again.`,
-  notServiceable: (pincode) => `😔 *Sorry, we don't deliver to ${pincode} yet.*\n\n📍 *We deliver to:*\n${AREAS}`,
+  notServiceable: (pincode, areas) => `😔 *Sorry, we don't deliver to ${pincode} yet.*${weDeliverTo(areas)}`,
   invalidAddress: () => '⚠️ *Name and address are missing.*\nPlease fill them in and try again.',
   invalidPhone: () =>
     "⚠️ *That mobile number doesn't look right.*\nPlease enter a 10-digit number so we can reach you for delivery.",

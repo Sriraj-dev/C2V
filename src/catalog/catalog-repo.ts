@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { pincodes, products, type PincodeRow, type ProductRow } from '../db/schema.js';
 
@@ -20,4 +20,13 @@ export async function findActivePincode(db: Db, tenantId: string, pincode: strin
     .where(and(eq(pincodes.tenantId, tenantId), eq(pincodes.pincode, pincode), eq(pincodes.active, true)))
     .limit(1);
   return row ?? null;
+}
+
+/** Distinct area names of the tenant's active pincodes, A–Z (backlog #24). Pincodes without a name are left out. */
+export async function listServedAreas(db: Db, tenantId: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ areaName: pincodes.areaName })
+    .from(pincodes)
+    .where(and(eq(pincodes.tenantId, tenantId), eq(pincodes.active, true), isNotNull(pincodes.areaName)));
+  return rows.map((r) => r.areaName!).sort((a, b) => a.localeCompare(b));
 }

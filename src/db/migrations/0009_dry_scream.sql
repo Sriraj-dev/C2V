@@ -1,0 +1,1 @@
+ALTER TABLE "pincodes" ADD COLUMN "area_name" text;
