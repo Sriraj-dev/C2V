@@ -124,7 +124,7 @@
 - My Orders shows "Payment pending" orders (with a reassurance note); hides expired/payment_failed.
 - **Subscriptions (built 2026-11-18/19, branch `feat/subscriptions`):** weekly / every 2 weeks / every 4 weeks; on-demand
   UPI AutoPay, mandate max 2 × per delivery; order created D-2 (`payment_pending`), charged D-1, confirmed on collection
-  (no customer message); **Skip** button decided by Cashfree's cancel result + re-fetch (already collected → "already
+  (sends `subscription_order_confirmed`, backlog #21, 2026-12-04); **Skip** button decided by Cashfree's cancel result + re-fetch (already collected → "already
   paid, contact us"; vendor refunds); **daily** charge job 09:00 IST with 3 in-run attempts, next day retries, charge at
   activation when the first delivery is already due; vendor-only cancel; subscription refunds ON HOLD (Task 11).
 - Pending-payment reconcile job deferred (backlog #14). Expired links are handled by Cashfree's EXPIRED webhook.

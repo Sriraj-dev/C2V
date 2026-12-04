@@ -68,8 +68,8 @@ after today (ordering on the delivery day itself means next week). Indian time.
    charge or deliver on <date>. Your next delivery is on <date>." If it was already taken, the delivery
    goes ahead and the customer is told to contact the business (support phone, or Help) to cancel it.
    If the bank is still processing, the customer is told the same. Not tapping means the delivery goes ahead.
-6. **The day before delivery** AutoPay collects the money and the order is confirmed (no message; it then
-   appears with the vendor's active orders). If collection fails, that delivery is skipped, the customer gets
+6. **The day before delivery** AutoPay collects the money and the order is confirmed: "Payment of ₹X received for your egg
+   subscription. Your order <code> is confirmed for delivery on <date>." It then appears with the vendor's active orders. If collection fails, that delivery is skipped, the customer gets
    "We couldn't collect payment for your egg delivery on <date>… Your subscription stays active", and the
    order shows *payment failed*.
 7. **Stopping:** the customer can pause or cancel the mandate from their UPI app (paused = deliveries are
@@ -94,6 +94,7 @@ payment_pending ──paid──▶ confirmed ──▶ assigned ──▶ out_f
   customers who didn't pay.
 - An order can only move one step at a time. For example, you can't mark an unpaid order delivered.
 - **Assign** needs an active delivery partner. You can reassign while the order is *assigned*.
+- **Out for delivery** sends the customer the out-for-delivery message (order code, delivery date).
 - **Delivered** sends the customer the delivered message.
 - **Cancel** only changes the status. **It does not return money.**
 - **Refund** returns the full amount to the customer through Cashfree. If the order wasn't delivered yet,
@@ -186,7 +187,6 @@ Unsigned or invalid requests are rejected. Duplicate deliveries from Meta or Cas
 ## 6. Not available yet
 
 Subscription refunds from the dashboard, pausing or changing a subscription from WhatsApp (customers pause
-from their UPI app or ask the business), a message when a collected subscription order is confirmed,
-several staff logins per client, cash on delivery, the out-for-delivery
-message to customers, a message to customers when a refund is issued, and automatic refunds for late
+from their UPI app or ask the business),
+several staff logins per client, cash on delivery, a message to customers when a refund is issued, and automatic refunds for late
 payments.

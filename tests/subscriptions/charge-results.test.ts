@@ -23,7 +23,7 @@ beforeEach(async () => {
 });
 
 describe('onChargeResult', () => {
-  it('success twice → order confirmed once with paid_at, payment paid, one order for the cycle, no message', async () => {
+  it('success twice → order confirmed once with paid_at, payment paid, one order for the cycle, one confirmed template', async () => {
     const { s, payment, order } = await raisedCharge(db, deps, tenant, pay, wa);
     pay.charges.set(payment.id, 'SUCCESS');
     expect(await onChargeResult(deps, tenant, s.id, payment.id)).toBe('confirmed');
@@ -33,7 +33,14 @@ describe('onChargeResult', () => {
     expect(o.status).toBe('confirmed');
     expect(o.paidAt).not.toBeNull();
     expect(await db.select().from(orders)).toHaveLength(1);
-    expect(wa.sent).toHaveLength(0);
+    const amount = String(o.totalPaise / 100);
+    expect(wa.sent.map((m) => (m.message as any).template)).toEqual([
+      {
+        name: 'subscription_order_confirmed',
+        language: { code: 'en' },
+        components: [{ type: 'body', parameters: [{ type: 'text', text: amount }, { type: 'text', text: o.orderCode }, { type: 'text', text: 'Wed, 25 Nov' }] }],
+      },
+    ]);
   });
 
   it('failure → order payment_failed and one charge-failed template; a repeat sends none', async () => {

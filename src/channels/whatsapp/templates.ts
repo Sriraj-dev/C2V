@@ -4,6 +4,8 @@ import { FlowPublishError, graph, tokenFor } from './flows.js';
 
 export const UPCOMING_CHARGE_TEMPLATE = 'subscription_upcoming_charge';
 export const CHARGE_FAILED_TEMPLATE = 'subscription_charge_failed';
+/** Sent when a subscription charge is collected and its order confirmed (backlog #21). */
+export const SUB_ORDER_CONFIRMED_TEMPLATE = 'subscription_order_confirmed';
 export const SUBSCRIPTION_TEMPLATE_LANG = 'en';
 
 export interface TemplateDef {
@@ -13,7 +15,7 @@ export interface TemplateDef {
   components: Record<string, unknown>[];
 }
 
-/** Subscription templates, wording from spec §10. */
+/** Subscription templates, wording from spec §10 (+ backlog #21). */
 export function subscriptionTemplates(): TemplateDef[] {
   return [
     {
@@ -38,6 +40,18 @@ export function subscriptionTemplates(): TemplateDef[] {
           type: 'BODY',
           text: "We couldn't collect payment for your egg delivery on {{1}}. This week's delivery is skipped. Your subscription stays active.",
           example: { body_text: [['Wed, 25 Nov']] },
+        },
+      ],
+    },
+    {
+      name: SUB_ORDER_CONFIRMED_TEMPLATE,
+      language: SUBSCRIPTION_TEMPLATE_LANG,
+      category: 'UTILITY',
+      components: [
+        {
+          type: 'BODY',
+          text: 'Payment of ₹{{1}} received for your egg subscription. Your order {{2}} is confirmed for delivery on {{3}}. Thank you!',
+          example: { body_text: [['258', 'NF-7K3QX9', 'Wed, 25 Nov']] },
         },
       ],
     },

@@ -55,6 +55,8 @@ describe('skipCharge', () => {
     await skipCharge(deps, tenant, c, payment.id);
     expect(await paymentStatus(db, payment.id)).toBe('paid');
     expect((await orderOf(db, order.id)).status).toBe('confirmed');
+    // Only the already-paid reply: no separate order-confirmed template on a Skip tap.
+    expect(wa.sent).toHaveLength(1);
     expect(texts()).toEqual([tenant.copy.skipAlreadyPaid({ orderCode: order.orderCode, supportPhone: SUPPORT })]);
     expect(texts()[0]).toContain(SUPPORT);
   });

@@ -117,13 +117,13 @@ ENV=prod pnpm db:seed          # inserts the new tenant's rows (idempotent)
    tenants. Don't change it per tenant.
 3. **Templates** on the client's WABA: `order_delivered`, Utility, language `en`, body
    "Your order {{1}} has been delivered. Thank you for ordering from <Business>! 🥚" (adjust wording/emoji).
-   Wait for APPROVED. (`out_for_delivery_template` only if that feature is enabled later.)
+   Wait for APPROVED. Also `out_for_delivery_template` (en_US; order code, delivery date): sent when an order goes out for delivery.
 4. **Order Flow:** `ENV=prod pnpm flows:publish <id> --name order_v1` → paste the printed flow id into
    `src/tenants/<id>/config.ts` → commit and redeploy. If Meta blocks publishing ("integrity requirements"),
    create it with `--draft` and publish later with `--flow-id <id>`.
 5. While the number is unverified or testing: Meta only delivers to numbers on the app's recipient list.
-6. **Subscriptions only:** `ENV=prod pnpm templates:create <id>` submits `subscription_upcoming_charge` and
-   `subscription_charge_failed` (register the tenant in `scripts/templates.ts` first); wait for both to be
+6. **Subscriptions only:** `ENV=prod pnpm templates:create <id>` submits `subscription_upcoming_charge`,
+   `subscription_charge_failed` and `subscription_order_confirmed` (register the tenant in `scripts/templates.ts` first); wait for all to be
    APPROVED. Then `ENV=prod pnpm flows:publish <id> --kind subscribe` and set `<ID>_SUBSCRIBE_FLOW_ID` to the
    printed id (Cloud Run `--update-env-vars`). Check account health in WhatsApp Manager first: a missing payment
    method (141006) blocks templates and Flows from being sent.

@@ -3,11 +3,12 @@ import { errInfo } from '../bot/log.js';
 import { sendMenu } from '../bot/menu.js';
 import { templateMsg, textMsg } from '../channels/whatsapp/builders.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
-import { CHARGE_FAILED_TEMPLATE, SUBSCRIPTION_TEMPLATE_LANG } from '../channels/whatsapp/templates.js';
+import { CHARGE_FAILED_TEMPLATE, SUB_ORDER_CONFIRMED_TEMPLATE, SUBSCRIPTION_TEMPLATE_LANG } from '../channels/whatsapp/templates.js';
 import type { Customer } from '../customers/customer-repo.js';
 import { customers, orders, payments, subscriptions, type PaymentRow } from '../db/schema.js';
 import type { AppDeps } from '../deps.js';
 import { addDays, formatDeliveryDate, frequencyStepDays } from '../domain/delivery-date.js';
+import { formatPaise } from '../domain/money.js';
 import { getTenantSettings } from '../tenants/settings-repo.js';
 import type { TenantConfig } from '../tenants/types.js';
 
@@ -29,8 +30,8 @@ async function findCharge(deps: AppDeps, tenant: TenantConfig, paymentId: string
 
 /**
  * Settles a subscription charge from Cashfree's own record (the webhook body is never trusted). Conditional
- * updates make repeats no-ops. Success confirms the upcoming order without a message (spec §10 "Charge result");
- * a final failure marks it payment_failed and sends `subscription_charge_failed`.
+ * updates make repeats no-ops. Success confirms the upcoming order and sends `subscription_order_confirmed`
+ * (backlog #21); a final failure marks it payment_failed and sends `subscription_charge_failed`.
  */
 export async function onChargeResult(deps: AppDeps, tenant: TenantConfig, subscriptionId: string, paymentId: string): Promise<ChargeResult> {
   const payment = await findCharge(deps, tenant, paymentId);
@@ -39,7 +40,14 @@ export async function onChargeResult(deps: AppDeps, tenant: TenantConfig, subscr
   return applyChargeStatus(deps, tenant, payment, status);
 }
 
-async function applyChargeStatus(deps: AppDeps, tenant: TenantConfig, payment: PaymentRow, status: string): Promise<ChargeResult> {
+/** `notify: false` when the caller replies to the customer itself (the Skip tap's "already paid" answer). */
+async function applyChargeStatus(
+  deps: AppDeps,
+  tenant: TenantConfig,
+  payment: PaymentRow,
+  status: string,
+  opts: { notify?: boolean } = {},
+): Promise<ChargeResult> {
   const log = { tenantId: tenant.id, paymentId: payment.id, orderId: payment.orderId };
   if (status === 'SUCCESS') {
     const now = deps.now();
@@ -61,7 +69,10 @@ async function applyChargeStatus(deps: AppDeps, tenant: TenantConfig, payment: P
       deps.log.error(log, 'subscription charge collected for a closed order; refund needed');
       return 'unchanged';
     }
-    if (outcome === 'confirmed') deps.log.info(log, 'subscription order confirmed');
+    if (outcome === 'confirmed') {
+      deps.log.info(log, 'subscription order confirmed');
+      if (opts.notify !== false) await notifyConfirmed(deps, tenant, payment);
+    }
     return outcome;
   }
 
@@ -110,10 +121,34 @@ async function markCancelled(deps: AppDeps, payment: PaymentRow): Promise<boolea
   });
 }
 
+async function chargeCustomer(deps: AppDeps, payment: PaymentRow) {
+  const [sub] = await deps.db.select({ customerId: subscriptions.customerId }).from(subscriptions).where(eq(subscriptions.id, payment.subscriptionId!)).limit(1);
+  const [customer] = sub ? await deps.db.select().from(customers).where(eq(customers.id, sub.customerId)).limit(1) : [];
+  return customer;
+}
+
+async function notifyConfirmed(deps: AppDeps, tenant: TenantConfig, payment: PaymentRow): Promise<void> {
+  try {
+    const customer = await chargeCustomer(deps, payment);
+    const [order] = await deps.db.select().from(orders).where(eq(orders.id, payment.orderId!)).limit(1);
+    if (!customer || !order) return;
+    const amount = formatPaise(order.totalPaise).replace('₹', '');
+    const date = formatDeliveryDate(order.deliveryDate);
+    await sendAndLog(
+      deps,
+      tenant,
+      customer,
+      templateMsg(SUB_ORDER_CONFIRMED_TEMPLATE, SUBSCRIPTION_TEMPLATE_LANG, [amount, order.orderCode, date]),
+      `Subscription order ${order.orderCode} confirmed for ${date} (₹${amount} paid)`,
+    );
+  } catch (err) {
+    deps.log.error({ tenantId: tenant.id, paymentId: payment.id, err: errInfo(err) }, 'order confirmed message send failed');
+  }
+}
+
 async function notifyFailed(deps: AppDeps, tenant: TenantConfig, payment: PaymentRow): Promise<void> {
   try {
-    const [sub] = await deps.db.select({ customerId: subscriptions.customerId }).from(subscriptions).where(eq(subscriptions.id, payment.subscriptionId!)).limit(1);
-    const [customer] = sub ? await deps.db.select().from(customers).where(eq(customers.id, sub.customerId)).limit(1) : [];
+    const customer = await chargeCustomer(deps, payment);
     if (!customer) return;
     const date = formatDeliveryDate(payment.forDeliveryDate!);
     await sendAndLog(deps, tenant, customer, templateMsg(CHARGE_FAILED_TEMPLATE, SUBSCRIPTION_TEMPLATE_LANG, [date]), `Charge failed for ${date}`);
@@ -159,7 +194,7 @@ export async function skipCharge(deps: AppDeps, tenant: TenantConfig, customer: 
     return void (await done());
   }
   if (status === 'SUCCESS') {
-    await applyChargeStatus(deps, tenant, payment, status);
+    await applyChargeStatus(deps, tenant, payment, status, { notify: false });
     return void (await alreadyPaid());
   }
   await reply(tenant.copy.skipProcessing({ supportPhone }));
