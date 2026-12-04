@@ -9,7 +9,7 @@ import {
 } from '../channels/whatsapp/templates.js';
 import { errInfo } from '../bot/log.js';
 import { customers, deliveryPartners, orders, payments } from '../db/schema.js';
-import { formatDeliveryDate } from '../domain/delivery-date.js';
+import { settleCycleSafely } from '../subscriptions/cycle.js';
 import type { Db } from '../db/client.js';
 import type { AppDeps } from '../deps.js';
 import type { Payment } from '../payments/payment-repo.js';
@@ -106,6 +106,7 @@ export async function updateStatus(
     set.assignedPartnerId = partner.id;
   }
   if (to === 'delivered') set.deliveredAt = deps.now();
+  if (to === 'out_for_delivery') set.outForDeliveryAt = deps.now();
 
   const rows = await deps.db
     .update(orders)
@@ -129,6 +130,10 @@ export async function updateStatus(
     );
   }
   const updated = rows[0]!;
+  // Spec §11: out for delivery / delivered / cancelled ends a subscription cycle and sets the next order date.
+  if (updated.subscriptionId && (to === 'out_for_delivery' || to === 'delivered' || to === 'cancelled')) {
+    await settleCycleSafely(deps, tenant, updated.subscriptionId);
+  }
   if (to !== 'delivered' && to !== 'out_for_delivery') return { order: updated, notified: true };
 
   const [customer] = await deps.db
@@ -143,7 +148,7 @@ export async function updateStatus(
   const [name, lang, params] =
     to === 'delivered'
       ? [DELIVERED_TEMPLATE, DELIVERED_TEMPLATE_LANG, [updated.orderCode]]
-      : [OUT_FOR_DELIVERY_TEMPLATE, OUT_FOR_DELIVERY_TEMPLATE_LANG, [updated.orderCode, formatDeliveryDate(updated.deliveryDate)]];
+      : [OUT_FOR_DELIVERY_TEMPLATE, OUT_FOR_DELIVERY_TEMPLATE_LANG, [updated.orderCode]];
   try {
     await sendAndLog(deps, tenant, customer, templateMsg(name, lang, params), `[template ${name}] ${params.join(' · ')}`);
   } catch (err) {

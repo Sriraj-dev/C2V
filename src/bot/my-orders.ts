@@ -5,6 +5,7 @@ import type { Customer } from '../customers/customer-repo.js';
 import { products, subscriptionItems, subscriptions } from '../db/schema.js';
 import type { AppDeps } from '../deps.js';
 import { addDays, formatDeliveryDate, frequencyLabel, istToday } from '../domain/delivery-date.js';
+import { expectedDeliveryAround } from '../domain/delivery-window.js';
 import { formatPaise } from '../domain/money.js';
 import { listRecentOrders } from '../orders/order-repo.js';
 import { getTenantSettings } from '../tenants/settings-repo.js';
@@ -30,9 +31,12 @@ export function orderStatusLabel(status: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** An upcoming subscription order: AutoPay collects the day before delivery (or on the day if that was missed). */
-export function upcomingLabel(deliveryDate: string, today: string): string {
-  return addDays(deliveryDate, -1) > today ? 'Upcoming · payment tomorrow' : 'Upcoming · payment today';
+/**
+ * An upcoming subscription order: AutoPay collects on its charge day, which is the deliver-by date minus the
+ * window's max days (spec §11).
+ */
+export function upcomingLabel(deliveryDate: string, today: string, maxDays: number): string {
+  return addDays(deliveryDate, -maxDays) > today ? 'Upcoming · payment tomorrow' : 'Upcoming · payment today';
 }
 
 /**
@@ -51,9 +55,9 @@ export async function sendMyOrders(deps: AppDeps, tenant: TenantConfig, customer
     .orderBy(subscriptions.createdAt, subscriptions.id)
     .limit(5);
 
-  const subRows: { perDelivery: string; frequency: string; nextDelivery: string }[] = [];
+  const subRows: { perDelivery: string; frequency: string; nextDelivery: string | null }[] = [];
+  const { deliveryFeePaise, deliveryDaysMax } = await getTenantSettings(db, tenant.id);
   if (subs.length) {
-    const { deliveryFeePaise } = await getTenantSettings(db, tenant.id);
     // Subscription items store no unit price, so the current product price is used (inactive products
     // are priced on purpose: current-price ruling).
     const items = await db
@@ -65,8 +69,8 @@ export async function sendMyOrders(deps: AppDeps, tenant: TenantConfig, customer
       const sum = items.filter((i) => i.subscriptionId === s.id).reduce((a, i) => a + i.quantity * i.pricePaise, 0);
       subRows.push({
         perDelivery: formatPaise(sum + deliveryFeePaise),
-        frequency: frequencyLabel(s.frequency, s.deliveryWeekday),
-        nextDelivery: s.nextDeliveryDate ? formatDeliveryDate(s.nextDeliveryDate) : 'pending',
+        frequency: frequencyLabel(s.frequency),
+        nextDelivery: s.nextOrderDate ? formatDeliveryDate(expectedDeliveryAround(s.nextOrderDate, deliveryDaysMax)) : null,
       });
     }
   }
@@ -74,7 +78,7 @@ export async function sendMyOrders(deps: AppDeps, tenant: TenantConfig, customer
   const today = istToday(deps.now());
   const rows = orders.map((o) => ({
     orderCode: o.orderCode,
-    status: o.source === 'subscription' && o.status === 'payment_pending' ? upcomingLabel(o.deliveryDate, today) : orderStatusLabel(o.status),
+    status: o.source === 'subscription' && o.status === 'payment_pending' ? upcomingLabel(o.deliveryDate, today, deliveryDaysMax) : orderStatusLabel(o.status),
     expectedBy: formatDeliveryDate(o.deliveryDate),
     total: formatPaise(o.totalPaise),
   }));

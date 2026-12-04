@@ -85,6 +85,20 @@
       "when": 1796409703056,
       "tag": "0011_tiresome_hex",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796410040516,
+      "tag": "0012_nosy_sunspot",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796410044372,
+      "tag": "0013_amusing_spencer_smythe",
+      "breakpoints": true
     }
   ]
 }

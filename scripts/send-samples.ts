@@ -97,8 +97,8 @@ const SAMPLES: Record<string, (deps: AppDeps, t: TenantConfig, c: Customer) => P
     const body = t.copy.subscriptionSummary({
       lines: [{ name: 'White Eggs – 12 pack', qty: 2, lineTotal: '₹336' }],
       perDelivery: '₹336',
-      frequency: frequencyLabel('weekly', 3),
-      firstDelivery: sampleDate(deps, 7),
+      frequency: frequencyLabel('weekly'),
+      window: '3–4 days',
     });
     await sendAndLog(deps, t, c, ctaUrlMsg({ body, buttonText: 'Set up AutoPay', url: 'https://payments.cashfree.com/links/preview', ...framed(t.copy.frames().subscriptionSummary) }), body);
   },
@@ -109,10 +109,10 @@ const SAMPLES: Record<string, (deps: AppDeps, t: TenantConfig, c: Customer) => P
   },
   location_saved: (deps, t, c) => sendText(deps, t, c, t.copy.locationSaved()),
   expired: (deps, t, c) => sendText(deps, t, c, t.copy.linkExpired({ orderCode: 'NF-7K3QX9' })),
-  sub_active: (deps, t, c) => sendText(deps, t, c, t.copy.subscriptionActive({ frequency: frequencyLabel('weekly', 3), firstDelivery: sampleDate(deps, 7) })),
+  sub_active: (deps, t, c) => sendText(deps, t, c, t.copy.subscriptionActive({ frequency: frequencyLabel('weekly'), firstPayment: 'tomorrow', window: '3–4 days' })),
   sub_failed: (deps, t, c) => sendText(deps, t, c, t.copy.subscriptionAuthFailed()),
   sub_cancelled: (deps, t, c) => sendText(deps, t, c, t.copy.subscriptionCancelled()),
-  skip_done: (deps, t, c) => sendText(deps, t, c, t.copy.skipDone({ date: sampleDate(deps, 7), next: sampleDate(deps, 14) })),
+  skip_done: (deps, t, c) => sendText(deps, t, c, t.copy.skipDone({ next: sampleDate(deps, 12) })),
   skip_paid: (deps, t, c) => sendWithCall(deps, t, c, t.copy.skipAlreadyPaid({ orderCode: 'NF-7K3QX9', canCall: true })),
   skip_processing: (deps, t, c) => sendWithCall(deps, t, c, t.copy.skipProcessing({ canCall: true })),
   farm_closed: (deps, t, c) => sendText(deps, t, c, t.copy.farmClosed()),

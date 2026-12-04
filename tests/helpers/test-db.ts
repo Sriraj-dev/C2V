@@ -91,7 +91,6 @@ export function testTenant(overrides: Partial<TenantConfig> = {}): TenantConfig 
     flows: { orderFlowId: 'flow-order', subscribeFlowId: 'flow-sub' },
     orderCodePrefix: 'TS',
     paymentLinkExpiryMinutes: 30,
-    subscriptionChargeLeadDays: 2,
     messageRetentionDays: 3,
     copy: nutrifarmCopy,
     ...overrides,

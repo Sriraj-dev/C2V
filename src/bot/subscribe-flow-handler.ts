@@ -5,7 +5,8 @@ import { sendAndLog } from '../channels/whatsapp/sender.js';
 import { findActivePincode, listActiveProducts, listServedAreas } from '../catalog/catalog-repo.js';
 import { saveDefaultAddress, saveEmail, type Customer } from '../customers/customer-repo.js';
 import type { AppDeps } from '../deps.js';
-import { firstSubscriptionDelivery, formatDeliveryDate, frequencyLabel, type Frequency } from '../domain/delivery-date.js';
+import { frequencyLabel, type Frequency } from '../domain/delivery-date.js';
+import { windowText } from '../domain/delivery-window.js';
 import { formatPaise } from '../domain/money.js';
 import { parseOrderSubmission } from '../orders/order-service.js';
 import { normalizeIndianPhone } from '../payments/cashfree/client.js';
@@ -126,7 +127,6 @@ export async function onSubscribeFlowSubmit(
       address,
       location: locationForPincode(customer.defaultLocation, address.pincode),
       frequency,
-      deliveryWeekday: (pin.deliveryWeekday ?? 3),
       email,
       phone,
     });
@@ -137,9 +137,8 @@ export async function onSubscribeFlowSubmit(
   const body = copy.subscriptionSummary({
     lines: parsed.lines.map((l) => ({ name: l.product.name, qty: l.quantity, lineTotal: formatPaise(l.product.pricePaise * l.quantity) })),
     perDelivery: formatPaise(created.perDeliveryPaise),
-    frequency: frequencyLabel(frequency, (pin.deliveryWeekday ?? 3)),
-    // Estimate: the real first date is fixed when AutoPay is approved (same rule, later clock).
-    firstDelivery: formatDeliveryDate(firstSubscriptionDelivery(deps.now(), (pin.deliveryWeekday ?? 3))),
+    frequency: frequencyLabel(frequency),
+    window: windowText(settings.deliveryDaysMin, settings.deliveryDaysMax),
   });
   await sendAndLog(deps, tenant, customer, ctaUrlMsg({ body, buttonText: 'Set up AutoPay', url: created.authUrl, ...framed(copy.frames().subscriptionSummary) }), body);
   deps.log.info({ tenantId: tenant.id, subscriptionId: created.subscription.id }, 'subscription pending authorisation');

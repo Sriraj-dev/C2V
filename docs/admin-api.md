@@ -97,8 +97,8 @@ interface SubscriptionView {
   id: string;
   status: SubscriptionStatus;
   frequency: 'weekly' | 'biweekly' | 'monthly';   // every 7, 14 or 28 days
-  deliveryWeekday: number;           // 0 = Sunday ... 6 = Saturday
-  nextDeliveryDate: string | null;   // YYYY-MM-DD; null until AutoPay is approved, and once cancelled
+  nextOrderDate: string | null;      // YYYY-MM-DD: the day the next order is created and charged (for the next day);
+                                     // null until AutoPay is approved, while a delivery is in progress, and once cancelled (backlog #26)
   perDeliveryTotalPaise: number;     // at sign-up; each charge uses current prices
   pincode: string;
   address: Address;
@@ -404,7 +404,7 @@ interface SubscriptionDetail extends SubscriptionView {
   items: { productId: string; name: string; quantity: number; unitPricePaise: number; active: boolean }[];
   charges: {
     id: string;
-    forDeliveryDate: string | null;   // YYYY-MM-DD
+    orderDate: string | null;         // YYYY-MM-DD, the day this cycle's order was created (charged the next day)
     amountPaise: number;
     status: PaymentStatus;            // created = waiting to be collected
     orderId: string | null;

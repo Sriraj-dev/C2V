@@ -24,7 +24,7 @@ async function seedSub(tenantId: string, status: (typeof subscriptions.$inferIns
   const c = await seedCustomer(t.db, tenantId, { profileName: `C-${status}` });
   const [s] = await t.db
     .insert(subscriptions)
-    .values({ tenantId, customerId: c.id, status, address: { name: 'A', line1: 'x', pincode: '560035' } as any, pincode: '560035', deliveryWeekday: 3, perDeliveryTotalPaise: 9000, createdAt })
+    .values({ tenantId, customerId: c.id, status, address: { name: 'A', line1: 'x', pincode: '560035' } as any, pincode: '560035', perDeliveryTotalPaise: 9000, createdAt })
     .returning();
   return s!;
 }
@@ -43,7 +43,7 @@ describe('GET /admin/subscriptions', () => {
     const all = await (await get('/subscriptions')).json();
     expect(all.total).toBe(3);
     expect(all.items.map((x: any) => x.id)).toEqual([p.id, b.id, a.id]);
-    expect(all.items[2]).toMatchObject({ status: 'active', frequency: 'weekly', deliveryWeekday: 3, perDeliveryTotalPaise: 9000, customer: { profileName: 'C-active' } });
+    expect(all.items[2]).toMatchObject({ status: 'active', frequency: 'weekly', perDeliveryTotalPaise: 9000, customer: { profileName: 'C-active' } });
 
     const filtered = await (await get('/subscriptions?status=active,pending_authorization')).json();
     expect(filtered.items.map((x: any) => x.id)).toEqual([p.id, a.id]);
@@ -64,10 +64,10 @@ describe('GET /admin/subscriptions/:id', () => {
     const res = await get(`/subscriptions/${s.id}`);
     expect(res.status).toBe(200);
     const { subscription } = await res.json();
-    expect(subscription).toMatchObject({ id: s.id, status: 'active', nextDeliveryDate: '2026-12-02' });
+    expect(subscription).toMatchObject({ id: s.id, status: 'active', nextOrderDate: null });
     expect(subscription.items).toEqual([{ productId: expect.any(String), name: '12 pack', quantity: 1, unitPricePaise: 16800, active: true }]);
     expect(subscription.charges).toEqual([
-      { id: payment.id, forDeliveryDate: '2026-11-25', amountPaise: 16800, status: 'created', orderId: order.id, orderCode: order.orderCode, createdAt: expect.any(String) },
+      { id: payment.id, orderDate: '2026-11-23', amountPaise: 16800, status: 'created', orderId: order.id, orderCode: order.orderCode, createdAt: expect.any(String) },
     ]);
   });
 
@@ -86,7 +86,7 @@ describe('POST /admin/subscriptions/:id/cancel', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.result).toBe('cancelled');
-    expect(body.subscription).toMatchObject({ status: 'cancelled', nextDeliveryDate: null });
+    expect(body.subscription).toMatchObject({ status: 'cancelled', nextOrderDate: null });
     expect(body.subscription.charges[0].status).toBe('cancelled');
     expect((await t.db.select().from(orders).where(eq(orders.id, order.id)))[0]!.status).toBe('cancelled');
 

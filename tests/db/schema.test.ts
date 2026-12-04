@@ -47,7 +47,6 @@ describe('schema constraints', () => {
         status: 'active',
         address,
         pincode: '560034',
-        deliveryWeekday: 3,
         perDeliveryTotalPaise: 9000,
       })
       .returning();

@@ -74,7 +74,7 @@ Use `--update-secrets` / `--update-env-vars`, **not** `--set-*`, which would wip
    - `config.ts`: `id`, `name`, `waPhoneNumberId`, `wabaId` (with the optional `process.env.<ID>_WA_PHONE_NUMBER_ID || '<id>'`
      override pattern), `waTokenEnv: '<ID>_WA_TOKEN'`, `cashfree: { appIdEnv: '<ID>_CF_APP_ID', secretEnv: '<ID>_CF_SECRET' }`,
      `flows.orderFlowId` (filled in step 5.4; `subscribeFlowId: ''`), `orderCodePrefix`, `paymentLinkExpiryMinutes` (30),
-     `subscriptionChargeLeadDays`, `messageRetentionDays`, `copy`.
+     `messageRetentionDays`, `copy`.
    - `copy.ts`: every customer-facing message (the `TenantCopy` interface in `src/tenants/types.ts` lists them;
      TypeScript fails the build if one is missing). Include the delivery-areas sentence.
 2. **Register the tenant** in `registerTenants([nutrifarm, <newTenant>])` in `src/index.ts`, and in the scripts

@@ -7,10 +7,12 @@ import { CHARGE_FAILED_TEMPLATE, SUB_ORDER_CONFIRMED_TEMPLATE, SUBSCRIPTION_TEMP
 import type { Customer } from '../customers/customer-repo.js';
 import { customers, orders, payments, subscriptions, type PaymentRow } from '../db/schema.js';
 import type { AppDeps } from '../deps.js';
-import { addDays, formatDeliveryDate, frequencyStepDays } from '../domain/delivery-date.js';
+import { formatDeliveryDate, istToday } from '../domain/delivery-date.js';
+import { expectedDeliveryAround, nextOrderAfterNoDelivery, windowText } from '../domain/delivery-window.js';
 import { formatPaise } from '../domain/money.js';
 import { getTenantSettings } from '../tenants/settings-repo.js';
 import type { TenantConfig } from '../tenants/types.js';
+import { settleCycleSafely } from './cycle.js';
 
 export type ChargeResult = 'confirmed' | 'failed' | 'cancelled' | 'unchanged';
 
@@ -94,11 +96,16 @@ async function applyChargeStatus(
     });
     if (!changed) return 'unchanged';
     deps.log.info(log, 'subscription charge failed');
-    await notifyFailed(deps, tenant, payment);
+    const next = await settleCycleSafely(deps, tenant, payment.subscriptionId);
+    await notifyFailed(deps, tenant, payment, next);
     return 'failed';
   }
 
-  if (status === 'CANCELLED') return (await markCancelled(deps, payment)) ? 'cancelled' : 'unchanged';
+  if (status === 'CANCELLED') {
+    if (!(await markCancelled(deps, payment))) return 'unchanged';
+    await settleCycleSafely(deps, tenant, payment.subscriptionId);
+    return 'cancelled';
+  }
   return 'unchanged';
 }
 
@@ -133,25 +140,27 @@ async function notifyConfirmed(deps: AppDeps, tenant: TenantConfig, payment: Pay
     const [order] = await deps.db.select().from(orders).where(eq(orders.id, payment.orderId!)).limit(1);
     if (!customer || !order) return;
     const amount = formatPaise(order.totalPaise).replace('₹', '');
-    const date = formatDeliveryDate(order.deliveryDate);
+    const s = await getTenantSettings(deps.db, tenant.id);
+    const window = windowText(s.deliveryDaysMin, s.deliveryDaysMax);
     await sendAndLog(
       deps,
       tenant,
       customer,
-      templateMsg(SUB_ORDER_CONFIRMED_TEMPLATE, SUBSCRIPTION_TEMPLATE_LANG, [amount, order.orderCode, date]),
-      `Subscription order ${order.orderCode} confirmed for ${date} (₹${amount} paid)`,
+      templateMsg(SUB_ORDER_CONFIRMED_TEMPLATE, SUBSCRIPTION_TEMPLATE_LANG, [amount, order.orderCode, window]),
+      `Subscription order ${order.orderCode} confirmed (₹${amount} paid), delivery within ${window}`,
     );
   } catch (err) {
     deps.log.error({ tenantId: tenant.id, paymentId: payment.id, err: errInfo(err) }, 'order confirmed message send failed');
   }
 }
 
-async function notifyFailed(deps: AppDeps, tenant: TenantConfig, payment: PaymentRow): Promise<void> {
+/** `next`: the settled next order date; the message gives the delivery around then. */
+async function notifyFailed(deps: AppDeps, tenant: TenantConfig, payment: PaymentRow, next: string | null): Promise<void> {
   try {
     const customer = await chargeCustomer(deps, payment);
     if (!customer) return;
-    const date = formatDeliveryDate(payment.forDeliveryDate!);
-    await sendAndLog(deps, tenant, customer, templateMsg(CHARGE_FAILED_TEMPLATE, SUBSCRIPTION_TEMPLATE_LANG, [date]), `Charge failed for ${date}`);
+    const date = await nextDeliveryText(deps, tenant, payment, next);
+    await sendAndLog(deps, tenant, customer, templateMsg(CHARGE_FAILED_TEMPLATE, SUBSCRIPTION_TEMPLATE_LANG, [date]), `Charge failed; next delivery around ${date}`);
   } catch (err) {
     deps.log.error({ tenantId: tenant.id, paymentId: payment.id, err: errInfo(err) }, 'charge failed message send failed');
   }
@@ -170,7 +179,6 @@ export async function skipCharge(deps: AppDeps, tenant: TenantConfig, customer: 
   const [order] = payment.orderId ? await deps.db.select().from(orders).where(eq(orders.id, payment.orderId)).limit(1) : [];
   const { supportPhone } = await getTenantSettings(deps.db, tenant.id);
 
-  const d = payment.forDeliveryDate!;
   const reply = (text: string) => sendAndLog(deps, tenant, customer, textMsg(text), text);
   // Late skip: the customer has to call to cancel, so give a call button when a support phone is set.
   const digits = (supportPhone ?? '').replace(/\D/g, '');
@@ -179,11 +187,10 @@ export async function skipCharge(deps: AppDeps, tenant: TenantConfig, customer: 
     canCall
       ? sendAndLog(deps, tenant, customer, ctaUrlMsg({ body: text, buttonText: tenant.copy.callButton(), url: `tel:+${digits}` }), text)
       : reply(text);
-  const done = () =>
-    reply(tenant.copy.skipDone({ date: formatDeliveryDate(d), next: formatDeliveryDate(sub.nextDeliveryDate ?? addDays(d, frequencyStepDays(sub.frequency))) }));
+  const done = async (next: string | null) => reply(tenant.copy.skipDone({ next: await nextDeliveryText(deps, tenant, payment, next) }));
   const alreadyPaid = () => replyWithCall(tenant.copy.skipAlreadyPaid({ orderCode: order?.orderCode ?? '-', canCall }));
 
-  if (payment.status === 'cancelled') return void (await done());
+  if (payment.status === 'cancelled') return void (await done(null));
   if (payment.status === 'paid' || payment.status === 'refunded' || (order && PAID_ORDER_STATUSES.has(order.status))) {
     return void (await alreadyPaid());
   }
@@ -198,11 +205,22 @@ export async function skipCharge(deps: AppDeps, tenant: TenantConfig, customer: 
   if (status === 'CANCELLED' || status === 'FAILED') {
     await markCancelled(deps, payment);
     deps.log.info({ tenantId: tenant.id, paymentId: payment.id, remoteStatus: status }, 'subscription delivery skipped');
-    return void (await done());
+    return void (await done(await settleCycleSafely(deps, tenant, sub.id)));
   }
   if (status === 'SUCCESS') {
     await applyChargeStatus(deps, tenant, payment, status, { notify: false });
     return void (await alreadyPaid());
   }
   await replyWithCall(tenant.copy.skipProcessing({ canCall }));
+}
+
+/**
+ * "Sat, 5 Dec": when the next delivery should arrive, from the next order date (`next`, or the subscription's
+ * stored one; else one step after this cycle).
+ */
+async function nextDeliveryText(deps: AppDeps, tenant: TenantConfig, payment: PaymentRow, next: string | null): Promise<string> {
+  const [sub] = await deps.db.select().from(subscriptions).where(eq(subscriptions.id, payment.subscriptionId!)).limit(1);
+  const { deliveryDaysMax } = await getTenantSettings(deps.db, tenant.id);
+  const orderDate = next ?? sub?.nextOrderDate ?? nextOrderAfterNoDelivery(payment.forDeliveryDate!, sub!.frequency, istToday(deps.now()));
+  return formatDeliveryDate(expectedDeliveryAround(orderDate, deliveryDaysMax));
 }

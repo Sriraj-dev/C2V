@@ -6,7 +6,8 @@ import { sendAndLog } from '../channels/whatsapp/sender.js';
 import type { Address, Customer } from '../customers/customer-repo.js';
 import { customers, orders, payments, subscriptionItems, subscriptions, type GeoLocation, type SubscriptionRow } from '../db/schema.js';
 import type { AppDeps } from '../deps.js';
-import { firstSubscriptionDelivery, formatDeliveryDate, frequencyLabel, type Frequency } from '../domain/delivery-date.js';
+import { addDays, formatDeliveryDate, frequencyLabel, istToday, type Frequency } from '../domain/delivery-date.js';
+import { firstOrderDate, windowText } from '../domain/delivery-window.js';
 import type { OrderLine } from '../orders/order-service.js';
 import { raiseNextCharge } from './charges.js';
 import { getTenantSettings } from '../tenants/settings-repo.js';
@@ -22,7 +23,6 @@ export interface NewSubscriptionInput {
   address: Address;
   location: GeoLocation | null;
   frequency: Frequency;
-  deliveryWeekday: number;
   email: string;
   /** 10-digit or 91-prefixed Indian mobile for the mandate (the WhatsApp number, or the one asked for). */
   phone: string;
@@ -62,7 +62,6 @@ export async function createSubscription(
         address: i.address,
         location: i.location,
         pincode: i.address.pincode,
-        deliveryWeekday: i.deliveryWeekday,
         perDeliveryTotalPaise: perDeliveryPaise,
         authToken,
       })
@@ -123,21 +122,25 @@ export async function onSubscriptionStatus(
 
   if (remote.status === 'ACTIVE') {
     // Also from authorization_failed: a retry on the same link can still succeed after a failed attempt.
-    const nextDelivery = firstSubscriptionDelivery(deps.now(), sub.deliveryWeekday);
+    // Spec §11: the first order is created (and charged for the next day) right away; after 21:00 IST, tomorrow.
+    const firstOrder = firstOrderDate(deps.now());
     const [row] = await deps.db
       .update(subscriptions)
-      .set({ status: 'active', nextDeliveryDate: nextDelivery, updatedAt: deps.now() })
+      .set({ status: 'active', nextOrderDate: firstOrder, updatedAt: deps.now() })
       .where(and(eq(subscriptions.id, sub.id), inArray(subscriptions.status, ['pending_authorization', 'authorization_failed'])))
       .returning();
     if (!row) return 'unchanged';
-    deps.log.info({ tenantId: tenant.id, subscriptionId, nextDelivery }, 'subscription activated');
+    deps.log.info({ tenantId: tenant.id, subscriptionId, firstOrder }, 'subscription activated');
+    const { deliveryDaysMin, deliveryDaysMax } = await getTenantSettings(deps.db, tenant.id);
+    const firstPayment = addDays(firstOrder, 1);
     await notify(deps, tenant, sub.customerId, tenant.copy.subscriptionActive({
-      firstDelivery: formatDeliveryDate(nextDelivery),
-      frequency: frequencyLabel(sub.frequency, sub.deliveryWeekday),
+      frequency: frequencyLabel(sub.frequency),
+      firstPayment: firstPayment === addDays(istToday(deps.now()), 1) ? 'tomorrow' : formatDeliveryDate(firstPayment),
+      window: windowText(deliveryDaysMin, deliveryDaysMax),
     }));
-    // Approved after the day's charge run with the first delivery already due: charge it now.
+    // The first order and charge now, without the upcoming-charge message (the customer was just told).
     try {
-      await raiseNextCharge(deps, tenant, row);
+      await raiseNextCharge(deps, tenant, row, { silent: true });
     } catch (err) {
       deps.log.error({ tenantId: tenant.id, subscriptionId, err: errInfo(err) }, 'first charge at activation failed; daily run retries');
     }
@@ -159,7 +162,7 @@ export async function onSubscriptionStatus(
   if (sub.status === 'active' && ENDED.has(remote.status)) {
     const [row] = await deps.db
       .update(subscriptions)
-      .set({ status: 'cancelled', nextDeliveryDate: null, updatedAt: deps.now() })
+      .set({ status: 'cancelled', nextOrderDate: null, updatedAt: deps.now() })
       .where(and(eq(subscriptions.id, sub.id), eq(subscriptions.status, 'active')))
       .returning();
     if (!row) return 'unchanged';
@@ -190,7 +193,7 @@ export async function cancelSubscription(deps: AppDeps, tenant: TenantConfig, su
   await deps.payments.cancelSubscription(tenant, sub.id);
   const [row] = await deps.db
     .update(subscriptions)
-    .set({ status: 'cancelled', nextDeliveryDate: null, updatedAt: deps.now() })
+    .set({ status: 'cancelled', nextOrderDate: null, updatedAt: deps.now() })
     .where(and(eq(subscriptions.id, sub.id), inArray(subscriptions.status, ['pending_authorization', 'active'])))
     .returning();
   if (!row) return 'already_cancelled';

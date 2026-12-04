@@ -33,7 +33,7 @@ describe('cancelSubscription', () => {
     expect(await cancelSubscription(deps, tenant, s.id)).toBe('cancelled');
     expect(calls('cancelSubscription')).toHaveLength(1);
     expect(calls('cancelCharge')).toHaveLength(1);
-    expect(await subRow(s.id)).toMatchObject({ status: 'cancelled', nextDeliveryDate: null });
+    expect(await subRow(s.id)).toMatchObject({ status: 'cancelled', nextOrderDate: null });
     expect(await paymentStatus(db, payment.id)).toBe('cancelled');
     expect((await orderOf(db, order.id)).status).toBe('cancelled');
     expect(texts()).toEqual([tenant.copy.subscriptionCancelled()]);
@@ -51,7 +51,7 @@ describe('cancelSubscription', () => {
     const { s, payment } = await raisedCharge(db, deps, tenant, pay, wa);
     pay.failNext = new Error('cashfree down');
     await expect(cancelSubscription(deps, tenant, s.id)).rejects.toThrow('cashfree down');
-    expect(await subRow(s.id)).toMatchObject({ status: 'active', nextDeliveryDate: '2026-12-02' });
+    expect(await subRow(s.id)).toMatchObject({ status: 'active', nextOrderDate: null });
     expect(await paymentStatus(db, payment.id)).toBe('created');
     expect(wa.sent).toHaveLength(0);
   });
@@ -69,7 +69,7 @@ describe('cancelSubscription', () => {
     const c = await seedCustomer(db, 'test', { waId: '919811112222' });
     const [s] = await db
       .insert(subscriptions)
-      .values({ tenantId: 'test', customerId: c.id, status: 'pending_authorization', address: { name: 'A', line1: 'x', pincode: '560035' } as any, pincode: '560035', deliveryWeekday: 3, perDeliveryTotalPaise: 9000 })
+      .values({ tenantId: 'test', customerId: c.id, status: 'pending_authorization', address: { name: 'A', line1: 'x', pincode: '560035' } as any, pincode: '560035', perDeliveryTotalPaise: 9000 })
       .returning();
     expect(await cancelSubscription(deps, tenant, s!.id)).toBe('cancelled');
     expect((await subRow(s!.id)).status).toBe('cancelled');

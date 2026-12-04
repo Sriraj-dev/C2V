@@ -18,7 +18,7 @@ let now: Date;
 const tenant = testTenant();
 const noSleep = { sleep: async () => {} };
 const at = (iso: string) => (now = new Date(iso));
-const MON_23_10AM = '2026-11-23T04:30:00Z';
+const MON_23_10AM = '2026-11-23T04:30:00Z'; // Mon 23 Nov 2026 10:00 IST
 
 beforeEach(async () => {
   db = await createTestDb();
@@ -31,14 +31,14 @@ beforeEach(async () => {
 
 const address = { name: 'Asha', line1: '12 MG Rd', pincode: '560035' } as any;
 
-/** Active Wednesday subscription: 2 × 6 pack (₹90) + 1 × 12 pack (₹168), next delivery Wed 25 Nov by default. */
-async function seedSub(o: { frequency?: 'weekly' | 'biweekly' | 'monthly'; next?: string } = {}) {
+/** Active subscription: 2 × 6 pack (₹90) + 1 × 12 pack (₹168), next order date Mon 23 Nov (today) by default. */
+async function seedSub(o: { frequency?: 'weekly' | 'biweekly' | 'monthly'; next?: string | null } = {}) {
   const p6 = await seedProduct(db, 'test', { name: '6 pack', pricePaise: 9000 });
   const p12 = await seedProduct(db, 'test', { name: '12 pack', pricePaise: 16800 });
   const c = await seedCustomer(db, 'test', { waId: '919811112222' });
   const [s] = await db
     .insert(subscriptions)
-    .values({ tenantId: 'test', customerId: c.id, status: 'active', frequency: o.frequency ?? 'weekly', address, pincode: '560035', deliveryWeekday: 3, perDeliveryTotalPaise: 37800, nextDeliveryDate: o.next ?? '2026-11-25' })
+    .values({ tenantId: 'test', customerId: c.id, status: 'active', frequency: o.frequency ?? 'weekly', address, pincode: '560035', perDeliveryTotalPaise: 37800, nextOrderDate: o.next === undefined ? '2026-11-23' : o.next })
     .returning();
   await db.insert(subscriptionItems).values([
     { subscriptionId: s!.id, productId: p6.id, quantity: 2 },
@@ -48,57 +48,60 @@ async function seedSub(o: { frequency?: 'weekly' | 'biweekly' | 'monthly'; next?
   return { s: s!, c, p6, p12 };
 }
 
-const nextDate = async (id: string) => (await db.select().from(subscriptions).where(eq(subscriptions.id, id)))[0]!.nextDeliveryDate;
+const nextDate = async (id: string) => (await db.select().from(subscriptions).where(eq(subscriptions.id, id)))[0]!.nextOrderDate;
 const raises = () => pay.calls.filter((x) => x.method === 'raiseCharge').map((x: any) => x.input);
 const templates = () => wa.sent.filter((m) => m.message.type === 'template').map((m) => (m.message as any).template);
 const run = () => raiseDueCharges(deps, tenant, noSleep);
 
-describe('raiseDueCharges', () => {
-  it('on D-3 (Sun 22 Nov) nothing is raised', async () => {
-    at('2026-11-22T04:30:00Z');
-    const { s } = await seedSub();
+describe('raiseDueCharges (spec §11)', () => {
+  it('next order date tomorrow → nothing is raised', async () => {
+    const { s } = await seedSub({ next: '2026-11-24' });
     expect(await run()).toEqual({ raised: 0, skipped: 0, failed: 0 });
-    expect(await nextDate(s.id)).toBe('2026-11-25');
+    expect(await nextDate(s.id)).toBe('2026-11-24');
     expect(pay.calls).toHaveLength(0);
   });
 
-  it('on D-2 creates the upcoming order and payment, raises for D-1, advances the date and sends the template', async () => {
+  it('due today: creates the order (deliver by charge day + 4), raises for tomorrow, clears the date, sends the template', async () => {
     const { s } = await seedSub();
     expect(await run()).toEqual({ raised: 1, skipped: 0, failed: 0 });
     const [o] = await db.select().from(orders);
-    expect(o).toMatchObject({ status: 'payment_pending', source: 'subscription', subscriptionId: s.id, deliveryDate: '2026-11-25', subtotalPaise: 34800, deliveryFeePaise: 3000, totalPaise: 37800 });
+    expect(o).toMatchObject({ status: 'payment_pending', source: 'subscription', subscriptionId: s.id, deliveryDate: '2026-11-28', subtotalPaise: 34800, deliveryFeePaise: 3000, totalPaise: 37800 });
     const [p] = await db.select().from(payments);
-    expect(p).toMatchObject({ orderId: o!.id, subscriptionId: s.id, forDeliveryDate: '2026-11-25', kind: 'subscription_charge', status: 'created', amountPaise: 37800, providerRef: p!.id });
+    expect(p).toMatchObject({ orderId: o!.id, subscriptionId: s.id, forDeliveryDate: '2026-11-23', kind: 'subscription_charge', status: 'created', amountPaise: 37800, providerRef: p!.id });
     expect(p!.chargeItems).toHaveLength(2);
     expect(raises()).toEqual([{ subscriptionId: s.id, paymentId: p!.id, amountPaise: 37800, scheduleDate: '2026-11-24' }]);
-    expect(await nextDate(s.id)).toBe('2026-12-02');
+    expect(await nextDate(s.id)).toBeNull();
     expect(templates()).toEqual([
       {
         name: 'subscription_upcoming_charge',
         language: { code: 'en' },
         components: [
-          { type: 'body', parameters: [{ type: 'text', text: '378' }, { type: 'text', text: 'Wed, 25 Nov' }] },
+          { type: 'body', parameters: [{ type: 'text', text: '378' }, { type: 'text', text: '3–4 days' }] },
           { type: 'button', sub_type: 'quick_reply', index: '0', parameters: [{ type: 'payload', payload: `skip:${p!.id}` }] },
         ],
       },
     ]);
   });
 
-  it('farm closed on D-2 → no order or charge, date moves on, one polite farm-closed message; a re-run sends none (backlog #28)', async () => {
+  it('an overdue date (job missed days) is raised today, charged tomorrow', async () => {
+    await seedSub({ next: '2026-11-20' });
+    expect(await run()).toEqual({ raised: 1, skipped: 0, failed: 0 });
+    expect(raises()[0].scheduleDate).toBe('2026-11-24');
+  });
+
+  it('farm closed → no order or charge, next order a step later, one polite message; a re-run sends none (backlog #28)', async () => {
     const { s } = await seedSub();
     await db.update((await import('../../src/db/schema.js')).tenants).set({ farmClosed: true });
-    expect(await raiseDueCharges(deps, tenant, noSleep)).toEqual({ raised: 0, skipped: 1, failed: 0 });
-    expect(await raiseDueCharges(deps, tenant, noSleep)).toEqual({ raised: 0, skipped: 0, failed: 0 });
+    expect(await run()).toEqual({ raised: 0, skipped: 1, failed: 0 });
+    expect(await run()).toEqual({ raised: 0, skipped: 0, failed: 0 });
     expect(await db.select().from(orders)).toHaveLength(0);
-    expect(await db.select().from(payments)).toHaveLength(0);
     expect(raises()).toHaveLength(0);
-    const [row] = await db.select().from(subscriptions).where(eq(subscriptions.id, s.id));
-    expect(row!.nextDeliveryDate).toBe('2026-12-02');
-    expect(wa.sent.map((m) => (m.message as any).template)).toEqual([
+    expect(await nextDate(s.id)).toBe('2026-11-30');
+    expect(templates()).toEqual([
       {
         name: 'subscription_skipped_farm_closed',
         language: { code: 'en' },
-        components: [{ type: 'body', parameters: [{ type: 'text', text: 'Wed, 25 Nov' }, { type: 'text', text: 'Wed, 2 Dec' }] }],
+        components: [{ type: 'body', parameters: [{ type: 'text', text: 'Sat, 5 Dec' }] }],
       },
     ]);
   });
@@ -112,45 +115,13 @@ describe('raiseDueCharges', () => {
     expect(templates()).toHaveLength(1);
   });
 
-  it('a charge raised by a run that stopped before moving the date on is not raised again', async () => {
+  it('a charge raised by a run that stopped before clearing the date is not raised again', async () => {
     const { s } = await seedSub();
     await run();
-    await db.update(subscriptions).set({ nextDeliveryDate: '2026-11-25' }).where(eq(subscriptions.id, s.id));
+    await db.update(subscriptions).set({ nextOrderDate: '2026-11-23' }).where(eq(subscriptions.id, s.id));
     expect(await run()).toEqual({ raised: 0, skipped: 0, failed: 0 });
     expect(raises()).toHaveLength(1);
-    expect(await nextDate(s.id)).toBe('2026-12-02');
-  });
-
-  it('D = tomorrow (missed D-2) → charge scheduled for D', async () => {
-    at('2026-11-24T04:30:00Z');
-    await seedSub();
-    await run();
-    expect(raises()[0].scheduleDate).toBe('2026-11-25');
-  });
-
-  it('D = today → cycle skipped, no order or charge, date moves to next week', async () => {
-    at('2026-11-25T04:30:00Z');
-    const { s } = await seedSub();
-    expect(await run()).toEqual({ raised: 0, skipped: 1, failed: 0 });
-    expect(await db.select().from(orders)).toHaveLength(0);
-    expect(raises()).toHaveLength(0);
-    expect(await nextDate(s.id)).toBe('2026-12-02');
-  });
-
-  it.each([
-    ['biweekly', '2026-12-09'],
-    ['monthly', '2026-12-23'],
-  ] as const)('%s advances by its step', async (frequency, expected) => {
-    const { s } = await seedSub({ frequency });
-    await run();
-    expect(await nextDate(s.id)).toBe(expected);
-  });
-
-  it('monthly rolls over the year', async () => {
-    at('2026-12-28T04:30:00Z');
-    const { s } = await seedSub({ frequency: 'monthly', next: '2026-12-30' });
-    await run();
-    expect(await nextDate(s.id)).toBe('2027-01-27');
+    expect(await nextDate(s.id)).toBeNull();
   });
 
   it('uses current prices and drops deactivated products', async () => {
@@ -164,21 +135,25 @@ describe('raiseDueCharges', () => {
     expect(raises()[0].amountPaise).toBe(23000);
   });
 
-  it('all products deactivated → skipped, no ₹0 charge and no order', async () => {
-    const { s } = await seedSub();
+  it.each([
+    ['weekly', '2026-11-30'],
+    ['biweekly', '2026-12-07'],
+    ['monthly', '2026-12-21'],
+  ] as const)('all products deactivated (%s) → skipped, no ₹0 charge, next order a step later', async (frequency, expected) => {
+    const { s } = await seedSub({ frequency });
     await db.update(products).set({ active: false });
     expect(await run()).toEqual({ raised: 0, skipped: 1, failed: 0 });
     expect(await db.select().from(orders)).toHaveLength(0);
     expect(raises()).toHaveLength(0);
-    expect(await nextDate(s.id)).toBe('2026-12-02');
+    expect(await nextDate(s.id)).toBe(expected);
   });
 
-  it('paused from the UPI app → skipped, date advances, no charge', async () => {
+  it('paused from the UPI app → skipped, next order a step later, no charge', async () => {
     const { s } = await seedSub();
     pay.setSubscription(s.id, 'CUSTOMER_PAUSED', 'ACTIVE');
     expect(await run()).toEqual({ raised: 0, skipped: 1, failed: 0 });
     expect(raises()).toHaveLength(0);
-    expect(await nextDate(s.id)).toBe('2026-12-02');
+    expect(await nextDate(s.id)).toBe('2026-11-30');
   });
 
   it('a transient Cashfree error is retried within the run', async () => {
@@ -204,7 +179,7 @@ describe('raiseDueCharges', () => {
     expect(await db.select().from(payments)).toHaveLength(0);
     expect(await db.select().from(orders)).toHaveLength(0);
     expect(await db.select().from(orderItems)).toHaveLength(0);
-    expect(await nextDate(s.id)).toBe('2026-11-25');
+    expect(await nextDate(s.id)).toBe('2026-11-23');
     expect(wa.sent).toHaveLength(0);
   });
 
@@ -228,14 +203,33 @@ describe('raiseDueCharges', () => {
     await run();
     expect(await listActiveOrders(db, 'test')).toHaveLength(0);
   });
+});
 
-  it('activation after the day\'s run with D two days away raises the first charge straight away', async () => {
-    at('2026-11-23T09:30:00Z'); // Mon 15:00 IST
-    const { s } = await seedSub({ next: undefined });
-    await db.update(subscriptions).set({ status: 'pending_authorization', nextDeliveryDate: null }).where(eq(subscriptions.id, s.id));
+describe('first order at AutoPay approval (spec §11)', () => {
+  async function pending() {
+    const { s } = await seedSub({ next: null });
+    await db.update(subscriptions).set({ status: 'pending_authorization' }).where(eq(subscriptions.id, s.id));
+    return s;
+  }
+
+  it('approved at 15:00 IST → order and charge for tomorrow right away, only the "active" message', async () => {
+    at('2026-11-23T09:30:00Z');
+    const s = await pending();
     expect(await onSubscriptionStatus(deps, tenant, s.id)).toBe('activated');
-    expect(raises()).toEqual([expect.objectContaining({ scheduleDate: '2026-11-24' })]);
-    expect(await nextDate(s.id)).toBe('2026-12-02');
-    expect(wa.sent.map((m) => m.message.type)).toEqual(['text', 'template']);
+    expect(raises()).toEqual([expect.objectContaining({ subscriptionId: s.id, scheduleDate: '2026-11-24' })]);
+    const [o] = await db.select().from(orders);
+    expect(o).toMatchObject({ status: 'payment_pending', deliveryDate: '2026-11-28' });
+    expect(await nextDate(s.id)).toBeNull();
+    expect(wa.sent.map((m) => m.message.type)).toEqual(['text']);
+    expect((wa.sent[0]!.message as any).text.body).toContain('First payment: *tomorrow*');
+  });
+
+  it('approved at 21:30 IST → no charge tonight; first order date is tomorrow', async () => {
+    at('2026-11-23T16:00:00Z');
+    const s = await pending();
+    expect(await onSubscriptionStatus(deps, tenant, s.id)).toBe('activated');
+    expect(raises()).toHaveLength(0);
+    expect(await nextDate(s.id)).toBe('2026-11-24');
+    expect((wa.sent[0]!.message as any).text.body).toContain('First payment: *Wed, 25 Nov*');
   });
 });

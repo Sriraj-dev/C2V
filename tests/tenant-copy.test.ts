@@ -20,14 +20,14 @@ describe('nutrifarm copy', () => {
       c.orderSummary({ orderCode: 'NF-ABC234', lines, total: '₹180', window: '3–4 days' }),
       c.orderConfirmed({ orderCode: 'NF-ABC234', window: '3–4 days' }),
       c.linkExpired({ orderCode: 'NF-ABC234' }),
-      c.subscriptionSummary({ lines, perDelivery: '₹180', frequency: 'every Wednesday', firstDelivery: 'Wed, 18 Nov' }),
-      c.subscriptionActive({ firstDelivery: 'Wed, 18 Nov', frequency: 'every Wednesday' }),
+      c.subscriptionSummary({ lines, perDelivery: '₹180', frequency: 'every week', window: '3–4 days' }),
+      c.subscriptionActive({ frequency: 'every week', firstPayment: 'tomorrow', window: '3–4 days' }),
       c.subscriptionAuthFailed(),
       c.subscriptionCancelled(),
       c.myOrders([], []),
       c.myOrders(
         [{ orderCode: 'NF-ABC234', status: 'confirmed', expectedBy: 'Wed, 18 Nov', total: '₹180' }],
-        [{ perDelivery: '₹180', frequency: 'every Wednesday', nextDelivery: 'Wed, 25 Nov' }],
+        [{ perDelivery: '₹180', frequency: 'every week', nextDelivery: 'Wed, 25 Nov' }],
       ),
       c.invalidEmail(),
       c.genericError(),
@@ -64,15 +64,18 @@ it('linkExpired text is exact', () => {
 
 describe('subscription copy', () => {
   it('summary and active name the frequency', () => {
-    const sum = c.subscriptionSummary({ lines, perDelivery: '₹258', frequency: 'every 2 weeks on Wednesday', firstDelivery: 'Wed, 25 Nov' });
-    expect(sum).toContain('💰 *₹258* per delivery\n🔁 *Every 2 weeks on Wednesday*');
-    expect(sum).toContain('First delivery: *Wed, 25 Nov*');
+    const sum = c.subscriptionSummary({ lines, perDelivery: '₹258', frequency: 'every 2 weeks', window: '3–4 days' });
+    expect(sum).toContain('💰 *₹258* per delivery\n🔁 *Every 2 weeks*');
+    expect(sum).toContain('within *3–4 days*');
+    expect(sum).not.toMatch(/day,|Wednesday/);
     expect(sum).toContain('Set up AutoPay');
-    expect(c.subscriptionActive({ firstDelivery: 'Wed, 25 Nov', frequency: 'every 2 weeks on Wednesday' })).toContain('Wed, 25 Nov');
+    expect(c.subscriptionActive({ frequency: 'every 2 weeks', firstPayment: 'tomorrow', window: '3–4 days' })).toBe(
+      "🎉 *Your subscription is active!*\n\n🔁 Deliveries: *every 2 weeks*\n💳 First payment: *tomorrow*, via UPI AutoPay\n🚚 Your eggs will reach you within *3–4 days* after that.\n\nBefore every later delivery we'll message you, so you can skip any cycle if needed.",
+    );
   });
   it('skip replies', () => {
-    expect(c.skipDone({ date: 'Wed, 25 Nov', next: 'Wed, 2 Dec' })).toBe(
-      "✅ *Done, this delivery is skipped.*\n\nWe won't charge or deliver on *Wed, 25 Nov*.\n📅 Your next delivery: *Wed, 2 Dec*",
+    expect(c.skipDone({ next: 'Sat, 5 Dec' })).toBe(
+      "✅ *Done, this delivery is skipped.*\n\nYou won't be charged for it.\n📅 Your next delivery: around *Sat, 5 Dec*",
     );
     expect(c.skipAlreadyPaid({ orderCode: 'NF-ABC234', canCall: true })).toBe(
       'This delivery is already *paid and confirmed* (order *NF-ABC234*).\n\nTo cancel it, please give us a call using the button below.',
@@ -93,8 +96,9 @@ describe('subscription copy', () => {
     expect(c.callButton().length).toBeLessThanOrEqual(20);
   });
   it('my orders lists subscriptions with the frequency', () => {
-    expect(c.myOrders([], [{ perDelivery: '₹258', frequency: 'every 2 weeks on Wednesday', nextDelivery: 'Wed, 2 Dec' }])).toContain(
-      '🔁 *₹258* every 2 weeks on Wednesday\nNext delivery: Wed, 2 Dec',
+    expect(c.myOrders([], [{ perDelivery: '₹258', frequency: 'every 2 weeks', nextDelivery: 'Sat, 5 Dec' }])).toContain(
+      '🔁 *₹258* every 2 weeks\nNext delivery: around Sat, 5 Dec',
     );
+    expect(c.myOrders([], [{ perDelivery: '₹258', frequency: 'every 2 weeks', nextDelivery: null }])).toContain('Current delivery: in progress');
   });
 });

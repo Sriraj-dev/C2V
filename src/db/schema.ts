@@ -184,9 +184,12 @@ export const subscriptions = pgTable(
     address: jsonb('address').$type<Address>().notNull(),
     location: jsonb('location').$type<GeoLocation>(),
     pincode: char('pincode', { length: 6 }).notNull(),
-    deliveryWeekday: smallint('delivery_weekday').notNull(),
     perDeliveryTotalPaise: integer('per_delivery_total_paise').notNull(),
-    nextDeliveryDate: date('next_delivery_date', { mode: 'string' }),
+    /**
+     * IST day the next cycle's order is created and charged (for the day after); null while a cycle is in progress
+     * (waiting for delivery/skip/failure, spec §11), before AutoPay approval, and once cancelled.
+     */
+    nextOrderDate: date('next_order_date', { mode: 'string' }),
     cfSubscriptionId: text('cf_subscription_id').unique(),
     authLink: text('auth_link'),
     /** Cashfree `subscription_session_id`, used by the authorisation page. */
@@ -197,7 +200,7 @@ export const subscriptions = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    index('subscriptions_tenant_status_next_idx').on(t.tenantId, t.status, t.nextDeliveryDate),
+    index('subscriptions_tenant_status_next_idx').on(t.tenantId, t.status, t.nextOrderDate),
     index('subscriptions_customer_idx').on(t.customerId),
   ],
 ).enableRLS();
@@ -242,6 +245,8 @@ export const orders = pgTable(
     totalPaise: integer('total_paise').notNull(),
     assignedPartnerId: uuid('assigned_partner_id').references(() => deliveryPartners.id),
     paidAt: timestamp('paid_at', { withTimezone: true }),
+    /** When it went out for delivery: the anchor for the next subscription cycle (spec §11). */
+    outForDeliveryAt: timestamp('out_for_delivery_at', { withTimezone: true }),
     deliveredAt: timestamp('delivered_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

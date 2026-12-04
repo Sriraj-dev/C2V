@@ -31,7 +31,6 @@ beforeEach(async () => {
       status: 'pending_authorization',
       address: { name: 'Asha', line1: 'x', pincode: '560035' },
       pincode: '560035',
-      deliveryWeekday: 3,
       perDeliveryTotalPaise: 9000,
       authToken: TOKEN,
       cfSessionId: 'stored-sess',

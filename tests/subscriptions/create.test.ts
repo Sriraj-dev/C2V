@@ -59,12 +59,11 @@ describe('onSubscribeFlowSubmit', () => {
     expect(s).toMatchObject({
       status: 'pending_authorization',
       frequency: 'biweekly',
-      deliveryWeekday: 3,
       pincode: '560035',
       perDeliveryTotalPaise: 63000,
       cfSubscriptionId: `cf-${s!.id}`,
       cfSessionId: `sess-${s!.id}`,
-      nextDeliveryDate: null,
+      nextOrderDate: null,
     });
     expect(s!.authToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const items = await db.select().from(subscriptionItems).where(eq(subscriptionItems.subscriptionId, s!.id));
@@ -84,10 +83,10 @@ describe('onSubscribeFlowSubmit', () => {
     expect(msg.interactive.action.parameters.display_text).toBe('Set up AutoPay');
     expect(msg.interactive.action.parameters.url).toBe(`https://bot.test/subscribe/${s!.authToken}`);
     const body = msg.interactive.body.text as string;
-    expect(body).toContain('💰 *₹630* per delivery\n🔁 *Every 2 weeks on Wednesday*');
-    expect(body).toContain('First delivery: *Wed, 18 Nov*');
+    expect(body).toContain('💰 *₹630* per delivery\n🔁 *Every 2 weeks*');
+    expect(body).toContain('within *3–4 days*');
     expect(msg.interactive.header).toEqual({ type: 'text', text: '🔁 Your subscription' });
-    expect(msg.interactive.footer.text).toContain('2 days before');
+    expect(msg.interactive.footer.text).toContain('a day before each payment');
 
     const [cust] = await db.select().from(customers).where(eq(customers.id, c.id));
     expect(cust!.email).toBe('asha@example.com');

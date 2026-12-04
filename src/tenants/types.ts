@@ -37,19 +37,21 @@ export interface TenantCopy {
   orderSummary(o: { orderCode: string; lines: CopyLine[]; total: string; window: string }): string;
   orderConfirmed(o: { orderCode: string; window: string }): string;
   linkExpired(o: { orderCode: string }): string;
-  /** `frequency` from `frequencyLabel`, e.g. 'every 2 weeks on Wednesday'. */
+  /** `frequency` from `frequencyLabel`, e.g. 'every 2 weeks'; `window` e.g. '3–4 days'. */
   subscriptionSummary(o: {
     lines: CopyLine[];
     perDelivery: string;
     frequency: string;
-    firstDelivery: string;
+    window: string;
   }): string;
-  subscriptionActive(o: { firstDelivery: string; frequency: string }): string;
+  /** `firstPayment`: 'tomorrow' or a date like 'Wed, 25 Nov'. */
+  subscriptionActive(o: { frequency: string; firstPayment: string; window: string }): string;
   /** The customer did not approve the AutoPay mandate (failed or link expired). */
   subscriptionAuthFailed(): string;
   /** Subscription cancelled (by the vendor or from the customer's UPI app). */
   subscriptionCancelled(): string;
-  skipDone(o: { date: string; next: string }): string;
+  /** `next`: when the next delivery should arrive, e.g. 'Sat, 5 Dec' (shown as "around"). */
+  skipDone(o: { next: string }): string;
   /** Skip tapped after the charge was collected. `canCall` false (no support phone) → point to Help. */
   skipAlreadyPaid(o: { orderCode: string; canCall: boolean }): string;
   /** Skip tapped while the bank is processing the charge. */
@@ -57,7 +59,8 @@ export interface TenantCopy {
   myOrders(
     /** `expectedBy`: the order's deliver-by date, formatted. */
     rows: { orderCode: string; status: string; expectedBy: string; total: string }[],
-    subs: { perDelivery: string; frequency: string; nextDelivery: string }[],
+    /** `nextDelivery`: 'Sat, 5 Dec' (shown as "around"), or null while the current delivery is in progress. */
+    subs: { perDelivery: string; frequency: string; nextDelivery: string | null }[],
   ): string;
   invalidEmail(): string;
   genericError(): string;
@@ -81,7 +84,6 @@ export interface TenantConfig {
   flows: { orderFlowId: string; orderFlowDraft?: boolean; subscribeFlowId: string; subscribeFlowDraft?: boolean };
   orderCodePrefix: string;
   paymentLinkExpiryMinutes: number;
-  subscriptionChargeLeadDays: number;
   messageRetentionDays: number;
   copy: TenantCopy;
 }

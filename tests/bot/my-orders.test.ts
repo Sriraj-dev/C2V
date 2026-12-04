@@ -91,15 +91,15 @@ describe('sendMyOrders', () => {
     for (const [status, day] of [['active', 3], ['cancelled', 5]] as const) {
       const [s] = await db.insert(subscriptions).values({
         tenantId: 'test', customerId: c.id, status, address: { name: 'A', line1: 'x', pincode: '560035' } as any,
-        pincode: '560035', deliveryWeekday: day, perDeliveryTotalPaise: 0, nextDeliveryDate: status === 'active' ? '2026-01-07' : null,
+        pincode: '560035', perDeliveryTotalPaise: 0, nextOrderDate: status === 'active' ? '2026-01-07' : null,
       }).returning();
       await db.insert(subscriptionItems).values({ subscriptionId: s!.id, productId: p.id, quantity: 2 });
     }
     await sendMyOrders(deps, tenant, c);
     expect(wa.sent).toHaveLength(1);
     expect(text()).toContain('*Your subscriptions*');
-    expect(text()).toContain('*₹190* every Wednesday\nNext delivery: Wed, 7 Jan');
-    expect(text()).not.toContain('Friday');
+    expect(text()).toContain('*₹190* every week\nNext delivery: around Mon, 12 Jan'); // order 7 Jan + 1 + 4
+    expect(text().match(/🔁 \*₹/g)).toHaveLength(1);
   });
 
   it('excludes expired and payment_failed; shows cancelled and delivered with labels', async () => {
@@ -121,29 +121,29 @@ describe('sendMyOrders', () => {
     const other = await seedCustomer(db, 'test');
     await seedTenantRow(db, 'other');
     const oc = await seedCustomer(db, 'other');
-    const mk = (tenantId: string, customerId: string, day: number) =>
+    const mk = (tenantId: string, customerId: string, nextOrderDate: string) =>
       db.insert(subscriptions).values({
         tenantId, customerId, status: 'active', address: { name: 'A', line1: 'x', pincode: '560035' } as any,
-        pincode: '560035', deliveryWeekday: day, perDeliveryTotalPaise: 0, nextDeliveryDate: '2026-01-07',
+        pincode: '560035', perDeliveryTotalPaise: 0, nextOrderDate,
       });
-    await mk('test', c.id, 3);
-    await mk('test', other.id, 5);
-    await mk('other', oc.id, 6);
+    await mk('test', c.id, '2026-01-07');
+    await mk('test', other.id, '2026-01-09');
+    await mk('other', oc.id, '2026-01-10');
     await sendMyOrders(deps, tenant, c);
     expect(wa.sent).toHaveLength(1);
-    expect(text()).toContain('Wednesday');
-    expect(text()).not.toContain('Friday');
-    expect(text()).not.toContain('Saturday');
+    expect(text()).toContain('Mon, 12 Jan');
+    expect(text()).not.toContain('Wed, 14 Jan');
+    expect(text()).not.toContain('Thu, 15 Jan');
   });
 
-  it('pending next delivery shows pending', async () => {
+  it('a cycle in progress (no next order date) says so', async () => {
     const c = await seedCustomer(db, 'test');
     await db.insert(subscriptions).values({
       tenantId: 'test', customerId: c.id, status: 'active', address: { name: 'A', line1: 'x', pincode: '560035' } as any,
-      pincode: '560035', deliveryWeekday: 1, perDeliveryTotalPaise: 0,
+      pincode: '560035', perDeliveryTotalPaise: 0,
     });
     await sendMyOrders(deps, tenant, c);
-    expect(text()).toContain('Next delivery: pending');
+    expect(text()).toContain('Current delivery: in progress');
   });
 
   it('biweekly subscription shows its schedule and next date', async () => {
@@ -151,29 +151,29 @@ describe('sendMyOrders', () => {
     const p = await seedProduct(db, 'test', { pricePaise: 9000 });
     const [s] = await db.insert(subscriptions).values({
       tenantId: 'test', customerId: c.id, status: 'active', frequency: 'biweekly', address: { name: 'A', line1: 'x', pincode: '560035' } as any,
-      pincode: '560035', deliveryWeekday: 3, perDeliveryTotalPaise: 0, nextDeliveryDate: '2026-12-02',
+      pincode: '560035', perDeliveryTotalPaise: 0, nextOrderDate: '2026-12-02',
     }).returning();
     await db.insert(subscriptionItems).values({ subscriptionId: s!.id, productId: p.id, quantity: 1 });
     await sendMyOrders(deps, tenant, c);
-    expect(text()).toContain('every 2 weeks on Wednesday\nNext delivery: Wed, 2 Dec');
+    expect(text()).toContain('every 2 weeks\nNext delivery: around Mon, 7 Dec');
   });
 
   it('an upcoming subscription order shows Upcoming · payment tomorrow, without the pay-link note', async () => {
-    deps = testDeps({ db, whatsapp: wa, now: () => new Date('2026-11-23T04:30:00Z') }); // Mon, D-2 for Wed 25 Nov
+    deps = testDeps({ db, whatsapp: wa, now: () => new Date('2026-11-23T04:30:00Z') }); // Mon 23: order day, charge Tue 24
     const c = await seedCustomer(db, 'test');
     await db.insert(orders).values({
-      tenantId: 'test', orderCode: 'NF-UP1', customerId: c.id, source: 'subscription', status: 'payment_pending', deliveryDate: '2026-11-25',
+      tenantId: 'test', orderCode: 'NF-UP1', customerId: c.id, source: 'subscription', status: 'payment_pending', deliveryDate: '2026-11-28',
       address: { name: 'A', line1: 'x', pincode: '560035' } as any, pincode: '560035', subtotalPaise: 9000, deliveryFeePaise: 0, totalPaise: 9000,
     });
     await sendMyOrders(deps, tenant, c);
     expect(text()).toContain('*NF-UP1* · ₹');
-    expect(text()).toContain('Status: Upcoming · payment tomorrow\nExpected by Wed, 25 Nov');
+    expect(text()).toContain('Status: Upcoming · payment tomorrow\nExpected by Sat, 28 Nov');
     expect(text()).not.toContain(tenant.copy.pendingPaymentNote());
   });
 
-  it('upcomingLabel says today on the collection day', () => {
-    expect(upcomingLabel('2026-11-25', '2026-11-23')).toBe('Upcoming · payment tomorrow');
-    expect(upcomingLabel('2026-11-25', '2026-11-24')).toBe('Upcoming · payment today');
+  it('upcomingLabel says today on the collection day (deliver-by minus max days)', () => {
+    expect(upcomingLabel('2026-11-28', '2026-11-23', 4)).toBe('Upcoming · payment tomorrow');
+    expect(upcomingLabel('2026-11-28', '2026-11-24', 4)).toBe('Upcoming · payment today');
   });
 
   it('router routes the My Orders button here', async () => {

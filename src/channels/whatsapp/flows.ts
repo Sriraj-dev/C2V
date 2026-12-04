@@ -113,7 +113,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
     layout: {
       type: 'SingleColumnLayout',
       children: [
-        { type: 'TextBody', text: 'How often should we deliver? We message you 2 days before each delivery, and you can skip any one.' },
+        { type: 'TextBody', text: 'How often should we deliver? We message you a day before each payment, and you can skip any one.' },
         {
           type: 'RadioButtonsGroup',
           name: 'frequency',

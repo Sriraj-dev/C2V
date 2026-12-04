@@ -38,7 +38,7 @@ describe('onChargeResult', () => {
       {
         name: 'subscription_order_confirmed',
         language: { code: 'en' },
-        components: [{ type: 'body', parameters: [{ type: 'text', text: amount }, { type: 'text', text: o.orderCode }, { type: 'text', text: 'Wed, 25 Nov' }] }],
+        components: [{ type: 'body', parameters: [{ type: 'text', text: amount }, { type: 'text', text: o.orderCode }, { type: 'text', text: '3–4 days' }] }],
       },
     ]);
   });
@@ -51,7 +51,7 @@ describe('onChargeResult', () => {
     expect(await paymentStatus(db, payment.id)).toBe('failed');
     expect((await orderOf(db, order.id)).status).toBe('payment_failed');
     expect(wa.sent.map((m) => (m.message as any).template)).toEqual([
-      { name: 'subscription_charge_failed', language: { code: 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: 'Wed, 25 Nov' }] }] },
+      { name: 'subscription_charge_failed', language: { code: 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: 'Sat, 5 Dec' }] }] },
     ]);
   });
 

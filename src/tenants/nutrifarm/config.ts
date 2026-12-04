@@ -20,7 +20,6 @@ export const nutrifarm: TenantConfig = {
   },
   orderCodePrefix: 'NF',
   paymentLinkExpiryMinutes: 30,
-  subscriptionChargeLeadDays: 2,
   messageRetentionDays: 3,
   copy: nutrifarmCopy,
 };

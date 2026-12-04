@@ -38,7 +38,14 @@ ships them.
      it (`deliveryFrom` / `deliveryTo` still filter on it). It is the latest day the order should reach the customer.
    - Pincodes: the weekday is now **optional** (`deliveryWeekday` may be `null`; leave it out on create, send `null`
      to clear). Label it "Planning day (optional, not shown to customers)" or hide it.
-7. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
+7. **Subscription dates (backlog #26).** `SubscriptionView.deliveryWeekday` and `nextDeliveryDate` are gone.
+   - Show `nextOrderDate` as "Next order" (the day the next order is created; payment is collected the next day).
+     When it is `null` on an active subscription, show "Delivery in progress" (the current order is still open).
+   - In the charges list, `forDeliveryDate` is renamed `orderDate` (label "Order date"); show the linked order's
+     "Deliver by" date if you show one.
+   - Help text: the next order is timed from when the vendor marks the current one **Out for delivery**, so marking
+     orders out for delivery (or delivered) keeps subscriptions on schedule.
+8. **Subscriptions pages (check).** The API has subscription list/detail/cancel (admin-api.md, Subscriptions). Check
    the dashboard has them; if not, build list (filter by status), detail (packs at today's prices, charges with their
    orders) and Cancel.
 

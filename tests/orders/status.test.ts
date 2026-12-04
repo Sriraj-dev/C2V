@@ -93,7 +93,7 @@ describe('updateStatus', () => {
     expect((wa.sent[0]!.message as any).template).toEqual({
       name: 'out_for_delivery_template',
       language: { code: 'en_US' },
-      components: [{ type: 'body', parameters: [{ type: 'text', text: o.orderCode }, { type: 'text', text: 'Wed, 18 Nov' }] }],
+      components: [{ type: 'body', parameters: [{ type: 'text', text: o.orderCode }] }],
     });
     const r = await updateStatus(deps, tenant, o.id, 'delivered');
     expect(r.notified).toBe(true);

@@ -10,27 +10,10 @@ function parseIso(isoDate: string): Date {
   return new Date(`${isoDate}T00:00:00Z`);
 }
 
-/** Returns the first date strictly after `now`'s IST calendar day that falls on `weekday` (0=Sun..6=Sat), as YYYY-MM-DD in IST. */
-export function nextDeliveryDate(now: Date, weekday: number): string {
-  if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) {
-    throw new Error(`weekday must be an integer 0-6, got ${weekday}`);
-  }
-  const ist = new Date(now.getTime() + IST_OFFSET_MS);
-  const today = ist.getUTCDay();
-  const delta = ((weekday - today + 7) % 7) || 7;
-  const todayIso = ist.toISOString().slice(0, 10);
-  return addDays(todayIso, delta);
-}
-
 /** Formats YYYY-MM-DD as e.g. 'Wed, 18 Nov'. */
 export function formatDeliveryDate(isoDate: string): string {
   const d = parseIso(isoDate);
   return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-}
-
-/** Full weekday name for 0 (Sunday) to 6 (Saturday); falls back to 'day'. */
-export function weekdayName(weekday: number): string {
-  return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][weekday] ?? 'day';
 }
 
 /** Adds (possibly negative) whole days to a YYYY-MM-DD date using UTC math. */
@@ -51,35 +34,15 @@ export function frequencyStepDays(f: Frequency): 7 | 14 | 28 {
   }
 }
 
-/** Weekday occurrences closer than this many days after activation are too soon to charge on D-2. */
-const MIN_LEAD_DAYS = 2;
-/** On activation exactly MIN_LEAD_DAYS before a delivery, the D-2 charge must be raised before 21:00; cut off at 20:00. */
-const LATE_ACTIVATION_HOUR_IST = 20;
-
-/**
- * First subscription delivery (spec §10 "First delivery"): the first `weekday` (0=Sun..6=Sat) at least 2 days after
- * `now`'s IST day; if that date is exactly 2 days away and `now` is at or after 20:00 IST, the one a week later.
- */
-export function firstSubscriptionDelivery(now: Date, weekday: number): string {
-  const ist = new Date(now.getTime() + IST_OFFSET_MS);
-  const todayIso = ist.toISOString().slice(0, 10);
-  let first = nextDeliveryDate(new Date(`${addDays(todayIso, MIN_LEAD_DAYS - 1)}T12:00:00+05:30`), weekday);
-  if (first === addDays(todayIso, MIN_LEAD_DAYS) && ist.getUTCHours() >= LATE_ACTIVATION_HOUR_IST) {
-    first = addDays(first, 7);
-  }
-  return first;
-}
-
-/** e.g. 'every Wednesday', 'every 2 weeks on Wednesday', 'every 4 weeks on Wednesday'. */
-export function frequencyLabel(f: Frequency, weekday: number): string {
-  const day = weekdayName(weekday);
+/** e.g. 'every week', 'every 2 weeks', 'every 4 weeks' (backlog #26: no weekday any more). */
+export function frequencyLabel(f: Frequency): string {
   switch (f) {
     case 'weekly':
-      return `every ${day}`;
+      return 'every week';
     case 'biweekly':
-      return `every 2 weeks on ${day}`;
+      return 'every 2 weeks';
     case 'monthly':
-      return `every 4 weeks on ${day}`;
+      return 'every 4 weeks';
   }
 }
 

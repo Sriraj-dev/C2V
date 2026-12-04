@@ -26,12 +26,12 @@ export const nutrifarmCopy: TenantCopy = {
     orderFlow: { header: '🛒 Order fresh eggs', footer: 'Pay securely by UPI, card or netbanking' },
     subscribeFlow: { header: '🔁 Regular egg delivery', footer: 'Pause or cancel anytime from your UPI app' },
     orderSummary: { header: '🧾 Your order summary', footer: 'Payment link is valid for 30 minutes' },
-    subscriptionSummary: { header: '🔁 Your subscription', footer: "We'll message you 2 days before each delivery" },
+    subscriptionSummary: { header: '🔁 Your subscription', footer: "We'll message you a day before each payment" },
   }),
   callButton: () => '📞 Call us',
   orderFlowIntro: (areas) => `Pick your packs and add your delivery address. It takes less than a minute!${weDeliverTo(areas)}`,
   subscribeFlowIntro: () =>
-    "Get fresh eggs on a schedule and never run out.\n\n*How it works:*\n1️⃣ Pick your packs\n2️⃣ Choose how often: every week, 2 weeks or 4 weeks\n3️⃣ Approve UPI AutoPay\n\nWe'll message you *2 days before* each delivery, and you can skip any cycle.",
+    "Get fresh eggs on a schedule and never run out.\n\n*How it works:*\n1️⃣ Pick your packs\n2️⃣ Choose how often: every week, 2 weeks or 4 weeks\n3️⃣ Approve UPI AutoPay\n\nWe'll message you *a day before* each payment, and you can skip any cycle.",
   subscribeComingSoon: () =>
     '🚧 *Subscriptions are coming soon!*\n\nMeanwhile, tap *Order Eggs* in the menu to place a one-time order.',
   noItems: () => '🙈 *No packs were selected.*\nPlease pick at least one pack and try again.',
@@ -47,13 +47,13 @@ export const nutrifarmCopy: TenantCopy = {
     `✅ *Payment received, Thank you!*\n\nYour order *${o.orderCode}* is confirmed.\n🚚 Your eggs will reach you within *${o.window}*.\n\nWe'll message you when they're on the way.`,
   linkExpired: (o) => `⌛ Your payment link for order *${o.orderCode}* has expired.\n\nTap *Order Eggs* in the menu to order again.`,
   subscriptionSummary: (o) =>
-    `${o.lines.map(lineText).join('\n')}\n\n💰 *${o.perDelivery}* per delivery\n🔁 *${capitalise(o.frequency)}*\n📅 First delivery: *${o.firstDelivery}*\n\nTap *Set up AutoPay* to approve it in your UPI app.`,
+    `${o.lines.map(lineText).join('\n')}\n\n💰 *${o.perDelivery}* per delivery\n🔁 *${capitalise(o.frequency)}*\n🚚 Each delivery reaches you within *${o.window}* of its payment\n\nTap *Set up AutoPay* to approve it in your UPI app.`,
   subscriptionActive: (o) =>
-    `🎉 *Your subscription is active!*\n\n🔁 Deliveries: *${o.frequency}*\n📅 First delivery: *${o.firstDelivery}*\n\nWe'll message you 2 days before each delivery, so you can skip any cycle if needed.`,
+    `🎉 *Your subscription is active!*\n\n🔁 Deliveries: *${o.frequency}*\n💳 First payment: *${o.firstPayment}*, via UPI AutoPay\n🚚 Your eggs will reach you within *${o.window}* after that.\n\nBefore every later delivery we'll message you, so you can skip any cycle if needed.`,
   subscriptionAuthFailed: () => "⚠️ *AutoPay wasn't set up*, so your subscription hasn't started.\n\nTap *Subscribe* in the menu to try again.",
   subscriptionCancelled: () =>
     'Your subscription has been *cancelled*. No more payments will be collected.\n\nTap *Subscribe* in the menu anytime to start again.',
-  skipDone: (o) => `✅ *Done, this delivery is skipped.*\n\nWe won't charge or deliver on *${o.date}*.\n📅 Your next delivery: *${o.next}*`,
+  skipDone: (o) => `✅ *Done, this delivery is skipped.*\n\nYou won't be charged for it.\n📅 Your next delivery: around *${o.next}*`,
   skipAlreadyPaid: (o) => `This delivery is already *paid and confirmed* (order *${o.orderCode}*).\n\n${toCancel(o.canCall)}`,
   skipProcessing: (o) => `Your payment for this delivery is *already being processed*.\n\n${toCancel(o.canCall)}`,
   myOrders: (rows, subs) => {
@@ -68,7 +68,7 @@ export const nutrifarmCopy: TenantCopy = {
       );
     if (subs.length)
       parts.push(
-        ['*Your subscriptions* 🔁', ...subs.map((s) => `🔁 *${s.perDelivery}* ${s.frequency}\nNext delivery: ${s.nextDelivery}`)].join('\n\n'),
+        ['*Your subscriptions* 🔁', ...subs.map((s) => `🔁 *${s.perDelivery}* ${s.frequency}\n${s.nextDelivery ? `Next delivery: around ${s.nextDelivery}` : 'Current delivery: in progress'}`)].join('\n\n'),
       );
     return parts.join('\n\n');
   },

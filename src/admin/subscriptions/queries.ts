@@ -10,8 +10,8 @@ export interface SubscriptionView {
   id: string;
   status: SubscriptionStatus;
   frequency: SubscriptionRow['frequency'];
-  deliveryWeekday: number;
-  nextDeliveryDate: string | null;
+  /** Day the next cycle's order is created and charged for the next day; null while a cycle is in progress (spec §11). */
+  nextOrderDate: string | null;
   perDeliveryTotalPaise: number;
   pincode: string;
   address: Address;
@@ -21,7 +21,7 @@ export interface SubscriptionView {
 
 export interface SubscriptionDetail extends SubscriptionView {
   items: { productId: string; name: string; quantity: number; unitPricePaise: number; active: boolean }[];
-  charges: { id: string; forDeliveryDate: string | null; amountPaise: number; status: PaymentStatus; orderId: string | null; orderCode: string | null; createdAt: string }[];
+  charges: { id: string; /** The cycle's order date. */ orderDate: string | null; amountPaise: number; status: PaymentStatus; orderId: string | null; orderCode: string | null; createdAt: string }[];
 }
 
 /** Views for rows already scoped to the tenant; one customer query regardless of row count. */
@@ -36,8 +36,7 @@ export async function toSubscriptionViews(db: Db, tenantId: string, rows: Subscr
       id: r.id,
       status: r.status,
       frequency: r.frequency,
-      deliveryWeekday: r.deliveryWeekday,
-      nextDeliveryDate: r.nextDeliveryDate,
+      nextOrderDate: r.nextOrderDate,
       perDeliveryTotalPaise: r.perDeliveryTotalPaise,
       pincode: r.pincode,
       address: r.address,
@@ -92,7 +91,7 @@ export async function getSubscriptionDetail(db: Db, tenantId: string, id: string
     items,
     charges: charges.map(({ p, orderCode }) => ({
       id: p.id,
-      forDeliveryDate: p.forDeliveryDate,
+      orderDate: p.forDeliveryDate,
       amountPaise: p.amountPaise,
       status: p.status,
       orderId: p.orderId,

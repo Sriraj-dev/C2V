@@ -8,19 +8,20 @@ import type { TenantConfig } from '../../src/tenants/types.js';
 import type { FakePaymentProvider, FakeWhatsAppSender } from '../helpers/fakes.js';
 import { seedCustomer, seedProduct } from '../helpers/test-db.js';
 
-/** Mon 23 Nov 2026 10:00 IST: D-2 for a Wednesday 25 Nov delivery. */
+/** Mon 23 Nov 2026 10:00 IST: the subscription's order date (charge Tue 24, deliver by Sat 28 Nov). */
 export const MON_23_10AM = new Date('2026-11-23T04:30:00Z');
 
 /**
- * An active weekly Wednesday subscription (1 × ₹168) whose upcoming charge for 25 Nov was raised by the real job:
- * order payment_pending, payment created, Cashfree charge INITIALIZED, next delivery 2 Dec. Clears sent messages.
+ * An active weekly subscription (1 × ₹168) whose cycle of 23 Nov was raised by the real job: order payment_pending
+ * (deliver by 28 Nov), payment created for 23 Nov, Cashfree charge INITIALIZED for 24 Nov, next order date null.
+ * Clears sent messages.
  */
 export async function raisedCharge(db: Db, deps: AppDeps, tenant: TenantConfig, pay: FakePaymentProvider, wa: FakeWhatsAppSender) {
   const p = await seedProduct(db, 'test', { name: '12 pack', pricePaise: 16800 });
   const c = await seedCustomer(db, 'test', { waId: '919811112222', waKey: '919811112222' });
   const [s] = await db
     .insert(subscriptions)
-    .values({ tenantId: 'test', customerId: c.id, status: 'active', frequency: 'weekly', address: { name: 'Asha', line1: '12 MG Rd', pincode: '560035' } as any, pincode: '560035', deliveryWeekday: 3, perDeliveryTotalPaise: 16800, nextDeliveryDate: '2026-11-25' })
+    .values({ tenantId: 'test', customerId: c.id, status: 'active', frequency: 'weekly', address: { name: 'Asha', line1: '12 MG Rd', pincode: '560035' } as any, pincode: '560035', perDeliveryTotalPaise: 16800, nextOrderDate: '2026-11-23' })
     .returning();
   await db.insert(subscriptionItems).values({ subscriptionId: s!.id, productId: p.id, quantity: 1 });
   pay.setSubscription(s!.id, 'ACTIVE', 'ACTIVE');

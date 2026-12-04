@@ -28,11 +28,11 @@ beforeEach(async () => {
 
 const address = { name: 'Asha', line1: '12 MG Rd', landmark: '', pincode: '560035' } as any;
 
-async function seedSub(status: 'pending_authorization' | 'active' | 'cancelled' | 'authorization_failed', nextDeliveryDate: string | null = null) {
+async function seedSub(status: 'pending_authorization' | 'active' | 'cancelled' | 'authorization_failed', nextOrderDate: string | null = null) {
   const c = await seedCustomer(db, 'test', { waId: '919811112222' });
   const [s] = await db
     .insert(subscriptions)
-    .values({ tenantId: 'test', customerId: c.id, status, frequency: 'biweekly', address, pincode: '560035', deliveryWeekday: 3, perDeliveryTotalPaise: 18000, nextDeliveryDate })
+    .values({ tenantId: 'test', customerId: c.id, status, frequency: 'biweekly', address, pincode: '560035', perDeliveryTotalPaise: 18000, nextOrderDate })
     .returning();
   return { c, s: s! };
 }
@@ -55,24 +55,26 @@ const subRow = async (id: string) => (await db.select().from(subscriptions).wher
 const texts = () => wa.sent.map((m) => (m.message as any).text?.body as string);
 
 describe('onSubscriptionStatus', () => {
-  it('ACTIVE twice activates once, sets the first delivery and sends one message', async () => {
-    now = new Date('2026-11-15T04:30:00Z'); // Sun 10:00 IST: Wed 18 is not yet due for charging
+  it('ACTIVE twice activates once and sends one message (spec §11 wording)', async () => {
+    now = new Date('2026-11-15T04:30:00Z'); // Sun 10:00 IST
     const { s } = await seedSub('pending_authorization');
     pay.setSubscription(s.id, 'ACTIVE', 'ACTIVE');
     expect(await onSubscriptionStatus(deps, tenant, s.id)).toBe('activated');
     expect(await onSubscriptionStatus(deps, tenant, s.id)).toBe('unchanged');
-    expect(await subRow(s.id)).toMatchObject({ status: 'active', nextDeliveryDate: '2026-11-18' });
+    expect((await subRow(s.id)).status).toBe('active');
     expect(texts()).toHaveLength(1);
-    expect(texts()[0]).toContain('every 2 weeks on Wednesday');
-    expect(texts()[0]).toContain('Wed, 18 Nov');
+    expect(texts()[0]).toContain('Deliveries: *every 2 weeks*');
+    expect(texts()[0]).toContain('First payment: *tomorrow*');
+    expect(texts()[0]).toContain('within *3–4 days*');
   });
 
-  it('activation at 20:30 IST two days before the weekday starts a week later', async () => {
-    now = new Date('2026-11-16T15:00:00Z'); // Mon 20:30 IST
+  it('activation at/after 21:00 IST: first order date is tomorrow, first payment the day after', async () => {
+    now = new Date('2026-11-16T15:30:00Z'); // Mon 21:00 IST
     const { s } = await seedSub('pending_authorization');
     pay.setSubscription(s.id, 'ACTIVE', 'ACTIVE');
     await onSubscriptionStatus(deps, tenant, s.id);
-    expect((await subRow(s.id)).nextDeliveryDate).toBe('2026-11-25');
+    expect((await subRow(s.id)).nextOrderDate).toBe('2026-11-17');
+    expect(texts()[0]).toContain('First payment: *Wed, 18 Nov*');
   });
 
   it('auth FAILED while pending → authorization_failed and the try-again message, once', async () => {
@@ -96,7 +98,7 @@ describe('onSubscriptionStatus', () => {
     pay.setSubscription(s.id, 'CUSTOMER_CANCELLED', 'ACTIVE');
     expect(await onSubscriptionStatus(deps, tenant, s.id)).toBe('cancelled');
     expect(await onSubscriptionStatus(deps, tenant, s.id)).toBe('unchanged');
-    expect(await subRow(s.id)).toMatchObject({ status: 'cancelled', nextDeliveryDate: null });
+    expect(await subRow(s.id)).toMatchObject({ status: 'cancelled', nextOrderDate: null });
     expect(pay.calls.filter((x) => x.method === 'cancelCharge')).toEqual([{ method: 'cancelCharge', subscriptionId: s.id, paymentId: 'pay-1' }]);
     expect((await db.select().from(payments).where(eq(payments.id, p.id)))[0]!.status).toBe('cancelled');
     expect((await db.select().from(orders).where(eq(orders.id, o.id)))[0]!.status).toBe('cancelled');
@@ -124,7 +126,7 @@ describe('onSubscriptionStatus', () => {
     const { s } = await seedSub('active', '2026-11-25');
     pay.setSubscription(s.id, st);
     expect(await onSubscriptionStatus(deps, tenant, s.id)).toBe('unchanged');
-    expect(await subRow(s.id)).toMatchObject({ status: 'active', nextDeliveryDate: '2026-11-25' });
+    expect(await subRow(s.id)).toMatchObject({ status: 'active', nextOrderDate: '2026-11-25' });
   });
 
   it('a send failure does not undo the activation', async () => {
