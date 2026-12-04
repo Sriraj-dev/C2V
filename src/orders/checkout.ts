@@ -182,7 +182,8 @@ async function confirmWithLink(
   } catch (err) {
     deps.log.error({ tenantId: tenant.id, orderId: order.id, err: errInfo(err) }, 'order confirmation send failed');
   }
-  if (!customer.defaultLocation) {
+  // No pin yet, or the saved one was shared for another pincode (backlog #23): ask for this address's location.
+  if (!order.location) {
     const ask = tenant.copy.askLocation();
     try {
       await sendAndLog(deps, tenant, customer, locationRequestMsg(ask), ask);

@@ -37,7 +37,9 @@ its own WhatsApp number, products, delivery areas, Cashfree account and orders. 
    - Problems are explained right away: no items picked, invalid pincode, area not served yet, below the
      minimum order (NutriFarm: ₹90).
 4. **After paying**: "Payment received… your order *NF-XXXXXX* is confirmed and will arrive on <date>."
-   If the customer has never shared a location, the bot asks for one (optional) to help the delivery partner.
+   If the customer has never shared a location, or the saved one was shared for a different pincode than this
+   order's address, the bot asks for one (optional) to help the delivery partner. A pin is saved with its pincode,
+   so it is only reused for orders to that pincode, and it never moves an open order going to another address.
 5. **If the link expires unpaid**: the customer is told the link expired and to order again from the menu.
 6. **My Orders** shows the last 3 orders with status (*Payment pending, Confirmed, Assigned, Out for
    delivery, Delivered, Cancelled*) and any active subscriptions (amount, how often, next delivery). A

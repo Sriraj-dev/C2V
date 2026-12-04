@@ -144,12 +144,25 @@ describe('confirmPaidOrder', () => {
     expect(msgs()[1].interactive.body.text).toBe(tenant.copy.askLocation());
   });
 
-  it('a customer who already has a location gets no location request', async () => {
-    const { o } = await paidSetup({ defaultLocation: { lat: 12.9, lng: 77.6 } });
+  it('a customer whose saved location is for this pincode gets no location request; the order carries it', async () => {
+    const { o } = await paidSetup({ defaultLocation: { lat: 12.9, lng: 77.6, pincode: '560035' } });
+    expect((await db.select().from(orders).where(eq(orders.id, o.id)))[0]!.location).toEqual({ lat: 12.9, lng: 77.6, pincode: '560035' });
     pay.setLink(o.id, 'PAID', 60000);
     expect(await confirmPaidOrder(deps, tenant, o.id)).toBe('confirmed');
     expect(wa.sent).toHaveLength(1);
     expect(msgs()[0].text.body).toContain(o.orderCode);
+  });
+
+  it.each([
+    ['for another pincode', { lat: 12.9, lng: 77.6, pincode: '560001' }],
+    ['without a pincode (saved before #23)', { lat: 12.9, lng: 77.6 }],
+  ])('a saved location %s is not reused and the location is asked again (backlog #23)', async (_label, saved) => {
+    const { o } = await paidSetup({ defaultLocation: saved });
+    expect((await db.select().from(orders).where(eq(orders.id, o.id)))[0]!.location).toBeNull();
+    pay.setLink(o.id, 'PAID', 60000);
+    expect(await confirmPaidOrder(deps, tenant, o.id)).toBe('confirmed');
+    expect(wa.sent).toHaveLength(2);
+    expect(msgs()[1].interactive.type).toBe('location_request_message');
   });
 
   it('a failing location request does not fail the confirmation', async () => {

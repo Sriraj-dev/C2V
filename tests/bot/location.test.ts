@@ -58,16 +58,35 @@ describe('onLocationShared', () => {
     await onLocationShared(deps, tenant, c, { kind: 'location', lat: 12.9, lng: 77.6 } as any);
 
     const [saved] = await db.select().from(customers).where(eq(customers.id, c.id));
-    expect(saved!.defaultLocation).toEqual({ lat: 12.9, lng: 77.6 });
+    const pin = { lat: 12.9, lng: 77.6, pincode: '560035' };
+    expect(saved!.defaultLocation).toEqual(pin);
     const loc = async (id: string) => (await db.select().from(orders).where(eq(orders.id, id)))[0]!.location;
-    expect(await loc(confirmed.id)).toEqual({ lat: 12.9, lng: 77.6 });
+    expect(await loc(confirmed.id)).toEqual(pin);
     expect(await loc(pending.id)).toBeNull();
     expect(await loc(othersOrder.id)).toBeNull();
     const [s] = await db.select().from(subscriptions).where(eq(subscriptions.id, sub!.id));
-    expect(s!.location).toEqual({ lat: 12.9, lng: 77.6 });
+    expect(s!.location).toEqual(pin);
 
     expect(wa.sent).toHaveLength(1);
     expect((wa.sent[0]!.message as any).text.body).toBe(tenant.copy.locationSaved());
+  });
+
+  it('a pin is tagged with the newest open order\'s pincode and leaves an open order for another pincode alone (backlog #23)', async () => {
+    const c = await seedCustomer(db, 'test', { waId: '919811112222' });
+    const p = await seedProduct(db, 'test');
+    const old = await createOrder(deps, tenant, c, {
+      lines: [{ product: p, quantity: 1 }], address: { name: 'A', line1: 'x', pincode: '560035' },
+      location: { lat: 1, lng: 2, pincode: '560035' }, status: 'confirmed', source: 'one_time', deliveryDate: '2026-11-18',
+    });
+    const fresh = await createOrder(deps, tenant, c, {
+      lines: [{ product: p, quantity: 1 }], address: { name: 'A', line1: 'y', pincode: '560001' },
+      location: null, status: 'confirmed', source: 'one_time', deliveryDate: '2026-11-23',
+    });
+    await onLocationShared(deps, tenant, c, { kind: 'location', lat: 12.9, lng: 77.6 } as any);
+    const loc = async (id: string) => (await db.select().from(orders).where(eq(orders.id, id)))[0]!.location;
+    expect(await loc(fresh.id)).toEqual({ lat: 12.9, lng: 77.6, pincode: '560001' });
+    expect(await loc(old.id)).toEqual({ lat: 1, lng: 2, pincode: '560035' });
+    expect((await db.select().from(customers).where(eq(customers.id, c.id)))[0]!.defaultLocation).toEqual({ lat: 12.9, lng: 77.6, pincode: '560001' });
   });
 
   it.each([

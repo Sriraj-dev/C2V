@@ -14,6 +14,7 @@ import { getTenantSettings } from '../tenants/settings-repo.js';
 import type { TenantConfig } from '../tenants/types.js';
 import { errInfo } from './log.js';
 import { sendMenu } from './menu.js';
+import { locationForPincode } from '../domain/location.js';
 
 const FREQUENCIES: readonly Frequency[] = ['weekly', 'biweekly', 'monthly'];
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -121,7 +122,7 @@ export async function onSubscribeFlowSubmit(
     created = await createSubscription(deps, tenant, customer, {
       lines: parsed.lines,
       address,
-      location: customer.defaultLocation ?? null,
+      location: locationForPincode(customer.defaultLocation, address.pincode),
       frequency,
       deliveryWeekday: pin.deliveryWeekday,
       email,

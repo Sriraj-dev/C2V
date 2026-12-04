@@ -18,7 +18,8 @@ import {
 
 /** `phone` (10-digit Indian mobile) is only stored for customers without a WhatsApp phone (BSUID-only). */
 export type Address = { name: string; line1: string; landmark?: string; pincode: string; phone?: string };
-export type GeoLocation = { lat: number; lng: number };
+/** `pincode`: the delivery pincode the pin was shared for (backlog #23); absent on pins saved before 2026-12-04. */
+export type GeoLocation = { lat: number; lng: number; pincode?: string };
 export type ChargeItem = {
   productId: string;
   name: string;

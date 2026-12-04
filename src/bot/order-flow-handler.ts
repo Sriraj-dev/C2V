@@ -14,6 +14,7 @@ import type { AppDeps } from '../deps.js';
 import type { TenantConfig } from '../tenants/types.js';
 import { errInfo } from './log.js';
 import { sendMenu } from './menu.js';
+import { locationForPincode } from '../domain/location.js';
 
 /** Tapping "Order Eggs": send the order Flow prefilled with live products and the saved address. */
 export async function sendOrderFlow(deps: AppDeps, tenant: TenantConfig, customer: Customer): Promise<void> {
@@ -108,7 +109,7 @@ export async function onOrderFlowSubmit(
   const order = await createOrder(deps, tenant, customer, {
     lines: parsed.lines,
     address,
-    location: customer.defaultLocation ?? null,
+    location: locationForPincode(customer.defaultLocation, address.pincode),
     status: 'payment_pending',
     source: 'one_time',
     deliveryDate: nextDeliveryDate(deps.now(), pin.deliveryWeekday),
