@@ -64,7 +64,7 @@ export function subscriptionTemplates(): TemplateDef[] {
       components: [
         {
           type: 'BODY',
-          text: "Sorry for the inconvenience! Our farm is currently closed, so we can't deliver your eggs on {{1}}. This delivery is skipped and you won't be charged. Your subscription stays active, and your next delivery is on {{2}}.",
+          text: "Sorry for the inconvenience! Our farm is currently closed, so we can't deliver your eggs on {{1}}. This delivery is skipped and you won't be charged. Your subscription stays active, and your next delivery is on {{2}}. Thank you for understanding 🙏",
           example: { body_text: [['Wed, 25 Nov', 'Wed, 2 Dec']] },
         },
       ],
