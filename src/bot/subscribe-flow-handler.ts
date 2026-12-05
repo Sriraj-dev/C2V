@@ -34,18 +34,18 @@ export async function sendSubscribeFlow(deps: AppDeps, tenant: TenantConfig, cus
     return sendMenu(deps, tenant, customer);
   }
   const banner = await getOrderFormImage(deps.db, tenant.id);
+  const { subscriptionDiscountPercent } = await getTenantSettings(deps.db, tenant.id);
   const images = await getProductImages(deps.db, tenant.id, products.map((p) => p.id));
   let flowData: ReturnType<typeof orderFlowData>;
   try {
     const saved = customer.defaultAddress ?? null;
     const prefill = saved ?? (customer.profileName ? { name: customer.profileName, line1: '', pincode: '' } : null);
-    const { subscriptionDiscountPercent } = await getTenantSettings(deps.db, tenant.id);
     flowData = orderFlowData(products, prefill, { askPhone: !customer.waId, banner, images, subscriptionDiscount: subscriptionDiscountPercent });
   } catch (err) {
     deps.log.error({ tenantId: tenant.id, count: products.length, err: errInfo(err) }, 'cannot build subscribe flow data; sending menu instead');
     return sendMenu(deps, tenant, customer);
   }
-  const body = tenant.copy.subscribeFlowIntro();
+  const body = tenant.copy.subscribeFlowIntro(subscriptionDiscountPercent);
   await sendAndLog(
     deps,
     tenant,

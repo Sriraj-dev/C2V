@@ -34,8 +34,10 @@ export interface TenantCopy {
     iceBreakers: { text: string; action: MenuAction }[];
   };
   /** `areas`: names of the active delivery pincodes (backlog #24); empty → no "We deliver to" line. */
-  orderFlowIntro(areas: string[]): string;
-  subscribeFlowIntro(): string;
+  /** Backlog #41: subscribeDiscount > 0 adds a line advertising the subscription discount. */
+  orderFlowIntro(areas: string[], subscribeDiscount?: number): string;
+  /** Backlog #41: subscribeDiscount > 0 puts the discount at the top. */
+  subscribeFlowIntro(subscribeDiscount?: number): string;
   /** Reply to the Subscribe menu item while subscriptions are not available. */
   subscribeComingSoon(): string;
   noItems(): string;

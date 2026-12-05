@@ -38,9 +38,16 @@ describe('nutrifarm copy', () => {
   });
   it('subscribe descriptions mention the discount only when there is one (backlog #41)', () => {
     expect(c.menuRows(0).subscribe).toBe('Regular deliveries, never run out');
-    expect(c.menuRows(10).subscribe).toBe('Regular deliveries, save 10%');
-    expect(c.conversational(10).commands.find((x) => x.action === 'subscribe')!.description).toBe('Regular deliveries, save 10%');
+    expect(c.menuRows(10).subscribe).toBe('10% OFF, Regular deliveries');
+    expect(c.conversational(10).commands.find((x) => x.action === 'subscribe')!.description).toBe('10% OFF, Regular deliveries');
     expect(c.conversational(0).commands.find((x) => x.action === 'subscribe')!.description).toBe('Regular deliveries, never run out');
+  });
+  it('form messages advertise the subscription discount only when there is one (backlog #41)', () => {
+    expect(c.subscribeFlowIntro(10).startsWith('🎉 *10% OFF on every delivery!*\nSubscribers pay 10% less than a one-time order.\n\n')).toBe(true);
+    expect(c.subscribeFlowIntro(0)).toBe(c.subscribeFlowIntro());
+    expect(c.subscribeFlowIntro(0)).not.toContain('OFF');
+    expect(c.orderFlowIntro([], 10)).toContain('💡 *Save 10% with a subscription:* tap *Subscribe* in the menu');
+    expect(c.orderFlowIntro([], 0)).toBe(c.orderFlowIntro([]));
   });
   it('farm closed says when it reopens (backlog #37)', () => {
     expect(c.farmClosed()).toBe("🙏 *Sorry, our farm is currently closed.*\n\nWe're not taking orders right now. Please try again later.");

@@ -9,8 +9,12 @@ const joinAnd = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, 
 const toCancel = (canCall: boolean) =>
   canCall ? 'To cancel it, please give us a call using the button below.' : 'To cancel it, please tap *Help* in the menu.';
 
-/** Backlog #41: the Subscribe description shows the vendor's subscription discount when there is one. */
-const subscribeLine = (d: number) => (d > 0 ? `Regular deliveries, save ${d}%` : 'Regular deliveries, never run out');
+/** Backlog #41: the Subscribe description leads with the vendor's subscription discount when there is one. */
+const subscribeLine = (d: number) => (d > 0 ? `${d}% OFF, Regular deliveries` : 'Regular deliveries, never run out');
+/** Backlog #41: advertise the subscription discount at the top of the subscribe form message. */
+const discountHeadline = (d: number) => (d > 0 ? `🎉 *${d}% OFF on every delivery!*\nSubscribers pay ${d}% less than a one-time order.\n\n` : '');
+/** Backlog #41: nudge one-time buyers towards a subscription. */
+const subscribeNudge = (d: number) => (d > 0 ? `\n\n💡 *Save ${d}% with a subscription:* tap *Subscribe* in the menu for regular deliveries.` : '');
 
 export const nutrifarmCopy: TenantCopy = {
   welcome: (name) => `👋 Hi${name ? ` ${name}` : ''}, welcome to *Organic Nutri Farm*!\n\nFarm-fresh eggs, delivered to your door 🚚`,
@@ -47,8 +51,9 @@ export const nutrifarmCopy: TenantCopy = {
       { text: 'Talk to the farm', action: 'help' },
     ],
   }),
-  orderFlowIntro: (areas) => `Pick your packs and add your delivery address. It takes less than a minute!${weDeliverTo(areas)}`,
-  subscribeFlowIntro: () =>
+  orderFlowIntro: (areas, d = 0) => `Pick your packs and add your delivery address. It takes less than a minute!${weDeliverTo(areas)}${subscribeNudge(d)}`,
+  subscribeFlowIntro: (d = 0) =>
+    discountHeadline(d) +
     "Get fresh eggs on a schedule and never run out.\n\n*How it works:*\n1️⃣ Pick your packs\n2️⃣ Choose how often: every week, 2 weeks or 4 weeks\n3️⃣ Approve UPI AutoPay\n\nWe'll message you *a day before* each payment, and you can skip any cycle.",
   subscribeComingSoon: () =>
     '🚧 *Subscriptions are coming soon!*\n\nMeanwhile, tap *Order Eggs* in the menu to place a one-time order.',

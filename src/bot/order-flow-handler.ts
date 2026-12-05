@@ -45,7 +45,8 @@ export async function sendOrderFlow(deps: AppDeps, tenant: TenantConfig, custome
     return sendMenu(deps, tenant, customer);
   }
   const { data, slotMap } = flowData;
-  const body = tenant.copy.orderFlowIntro(await listServedAreas(deps.db, tenant.id));
+  const { subscriptionDiscountPercent } = await getTenantSettings(deps.db, tenant.id);
+  const body = tenant.copy.orderFlowIntro(await listServedAreas(deps.db, tenant.id), subscriptionDiscountPercent);
   await sendAndLog(
     deps,
     tenant,
