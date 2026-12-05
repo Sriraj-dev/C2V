@@ -1,5 +1,7 @@
 # C2V Admin API — Contract
 
+> The only copy of this contract. The dashboard repo (`C2V_AdminDashboard`) points here instead of keeping its own.
+
 The HTTP API the vendor dashboard (separate Next.js repo) uses. It lives in the bot server, next to the
 webhooks, and reuses the same business logic (`updateStatus`, `refundOrder`, `sendAndLog`).
 This document is the contract: the dashboard codes against it, and the server must match it.
