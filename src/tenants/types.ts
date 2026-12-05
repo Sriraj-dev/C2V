@@ -46,8 +46,11 @@ export interface TenantCopy {
   /** `min` already formatted, e.g. '₹90'. */
   belowMinimum(min: string): string;
   /** `window` from `windowText`, e.g. '3–4 days' (backlog #26). */
-  orderSummary(o: { orderCode: string; lines: CopyLine[]; total: string; window: string }): string;
-  orderConfirmed(o: { orderCode: string; window: string }): string;
+  /** `pickup`: the pickup point's name for a pickup order (backlog #38). */
+  orderSummary(o: { orderCode: string; lines: CopyLine[]; total: string; window: string; pickup?: string }): string;
+  orderConfirmed(o: { orderCode: string; window: string; pickup?: string }): string;
+  /** Backlog #38: the chosen pickup point was removed (or isn't valid). */
+  pickupUnavailable(): string;
   linkExpired(o: { orderCode: string }): string;
   /** `frequency` from `frequencyLabel`, e.g. 'every 2 weeks'; `window` e.g. '3–4 days'. */
   subscriptionSummary(o: {

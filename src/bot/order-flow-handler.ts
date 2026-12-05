@@ -16,6 +16,9 @@ import type { TenantConfig } from '../tenants/types.js';
 import { errInfo } from './log.js';
 import { sendMenu } from './menu.js';
 import { locationForPincode } from '../domain/location.js';
+import { getPickupPoint, listPickupPoints } from '../admin/pickup/pickup-points-repo.js';
+
+const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
 /** Tapping "Order Eggs": send the order Flow prefilled with live products and the saved address. */
 export async function sendOrderFlow(deps: AppDeps, tenant: TenantConfig, customer: Customer): Promise<void> {
@@ -34,7 +37,8 @@ export async function sendOrderFlow(deps: AppDeps, tenant: TenantConfig, custome
     const saved = customer.defaultAddress ?? null;
     // First-time customers: prefill the name from their WhatsApp profile.
     const prefill = saved ?? (customer.profileName ? { name: customer.profileName, line1: '', pincode: '' } : null);
-    flowData = orderFlowData(products, prefill, { askPhone: !customer.waId, banner });
+    const pickupPoints = await listPickupPoints(deps.db, tenant.id);
+    flowData = orderFlowData(products, prefill, { askPhone: !customer.waId, banner, pickupPoints });
   } catch (err) {
     deps.log.error({ tenantId: tenant.id, count: products.length, err: errInfo(err) }, 'cannot build order flow data; sending menu instead');
     return sendMenu(deps, tenant, customer);
@@ -105,6 +109,24 @@ export async function onOrderFlowSubmit(
   if (subtotal < settings.minOrderPaise) {
     return reply(deps, tenant, customer, copy.belowMinimum(formatPaise(settings.minOrderPaise)));
   }
+  const deliveryDate = deliverBy(istToday(deps.now()), settings.deliveryDaysMax);
+
+  // Backlog #38: pick up from store: no pincode check, no fee, the saved delivery address stays as it is.
+  if (parsed.pickupPointId !== undefined) {
+    const point = isUuid(parsed.pickupPointId) ? await getPickupPoint(deps.db, tenant.id, parsed.pickupPointId) : null;
+    if (!point) return reply(deps, tenant, customer, copy.pickupUnavailable());
+    const order = await createOrder(deps, tenant, customer, {
+      lines: parsed.lines,
+      address,
+      location: null,
+      status: 'payment_pending',
+      source: 'one_time',
+      deliveryDate,
+      pickup: { id: point.id, name: point.name, description: point.description, mapsUrl: point.mapsUrl, latitude: point.latitude, longitude: point.longitude },
+    });
+    return startPayment(deps, tenant, customer, order, products);
+  }
+
   const pin = await findActivePincode(deps.db, tenant.id, address.pincode);
   if (!pin) return reply(deps, tenant, customer, copy.notServiceable(address.pincode, await listServedAreas(deps.db, tenant.id)));
 
@@ -115,7 +137,7 @@ export async function onOrderFlowSubmit(
     location: locationForPincode(customer.defaultLocation, address.pincode),
     status: 'payment_pending',
     source: 'one_time',
-    deliveryDate: deliverBy(istToday(deps.now()), settings.deliveryDaysMax),
+    deliveryDate,
   });
   await startPayment(deps, tenant, customer, order, products);
 }

@@ -69,6 +69,21 @@ describe('buildSubscribeFlowJson', () => {
     }
   });
 
+  it('pickup is only in the order Flow (backlog #38)', () => {
+    expect(JSON.stringify(json)).not.toContain('pickup');
+    const addr = (buildOrderFlowJson() as any).screens.find((s: any) => s.id === 'ADDRESS');
+    const kids = addr.layout.children;
+    expect(kids[0]).toMatchObject({ type: 'OptIn', name: 'pickup', visible: '${data.has_pickup}' });
+    const branch = kids.find((c: any) => c.type === 'If');
+    expect(branch.condition).toBe('${form.pickup}');
+    expect(branch.then.map((c: any) => c.name ?? c.type)).toEqual(['store', 'TextBody', 'Footer']);
+    expect(branch.then[0]).toMatchObject({ type: 'Dropdown', required: true, 'data-source': '${data.stores}' });
+    expect(branch.else.map((c: any) => c.name ?? c.type)).toEqual(['line1', 'apartment', 'landmark', 'pincode', 'Footer']);
+    expect(kids.some((c: any) => c.type === 'Footer')).toBe(false); // footers only inside the branches
+    expect(branch.then[2]['on-click-action'].payload).toMatchObject({ pickup: '${form.pickup}', store: '${form.store}', name: '${form.name}' });
+    expect(branch.else[4]['on-click-action'].payload).toMatchObject({ pickup: '${form.pickup}', apartment: '${form.apartment}' });
+  });
+
   it('order Flow is unchanged in shape (no frequency, no email)', () => {
     const order = JSON.stringify(buildOrderFlowJson());
     expect(order).not.toContain('frequency');

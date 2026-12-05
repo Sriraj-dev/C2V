@@ -73,8 +73,9 @@ interface OrderView {
   status: OrderStatus;
   source: 'one_time' | 'subscription';
   subscriptionId: string | null;  // set for subscription orders
-  deliveryDate: string;       // YYYY-MM-DD, the deliver-by date (order day + deliveryDaysMax; backlog #26)
-  pincode: string;
+  deliveryDate: string;       // YYYY-MM-DD, the deliver-by date (order day + deliveryDaysMax; backlog #26); "ready by" for pickup
+  pincode: string | null;     // null for pickup orders (backlog #38)
+  pickup: { id: string; name: string; description: string; mapsUrl: string | null } | null; // pickup point as ordered; null = delivery
   areaName: string | null;    // the vendor's name for this pincode, else the bundled list's (e.g. 'Koramangala'); null if unknown
   address: Address;           // snapshot taken at order time; phone (10 digits) only if the customer typed one
   location: GeoLocation | null;
@@ -221,8 +222,8 @@ All return the updated order. Only transitions valid for the current status succ
 
 | Method & path | Body | Allowed from | Response |
 |---|---|---|---|
-| `POST /admin/orders/:id/assign` | `{ partnerId (uuid) }` | `confirmed`, `assigned` (reassign) | `200 { order }` · 409 `partner_unavailable` (unknown or inactive partner) |
-| `POST /admin/orders/:id/out-for-delivery` | none | `assigned` | `200 { order, notified }`. Sends the customer the out-for-delivery WhatsApp message; `notified: false` = status changed, but the message failed: show a warning |
+| `POST /admin/orders/:id/assign` | `{ partnerId (uuid) }` | `confirmed`, `assigned` (reassign); never a pickup order (409 `invalid_transition`) | `200 { order }` · 409 `partner_unavailable` (unknown or inactive partner) |
+| `POST /admin/orders/:id/out-for-delivery` | none | `assigned`; for a **pickup order** `confirmed` (it means **Ready for pickup** and sends the `order_ready_for_pickup` template instead) | `200 { order, notified }`. Sends the customer the out-for-delivery WhatsApp message; `notified: false` = status changed, but the message failed: show a warning |
 | `POST /admin/orders/:id/delivered` | none | `out_for_delivery` | `200 { order, notified }`. `notified: false` = delivered, but the customer's WhatsApp message failed: show a warning |
 | `POST /admin/orders/:id/cancel` | none | `confirmed`, `assigned`, `out_for_delivery` | `200 { order }`. **No money moves.** If `order.paymentStatus === 'paid'`, offer "Refund now?" |
 | `POST /admin/orders/:id/refund` | none | any one-time order whose payment is `paid` (or already `refunded`) | `200 { result: 'refunded' \| 'already_refunded', order }`. Full amount via Cashfree; also cancels the order if it is still open (`confirmed`, `assigned`, `out_for_delivery`); delivered, expired and cancelled orders keep their status. A new refund sends the customer the `order_refunded` WhatsApp template ("…will reach your original payment method within 5–7 working days"); `already_refunded` sends nothing. Safe to retry. 409 `refund_not_possible` (no payment, or payment not `paid`), 422 `not_supported` (subscription order), 502 `provider_error` if Cashfree fails (nothing changed) |

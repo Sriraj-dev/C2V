@@ -51,6 +51,19 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
   // BSUID-only customers have no phone on file; the Flow asks them for one (Cashfree links need it).
   const askPhoneData = { ask_phone: { type: 'boolean', __example__: false } };
   const qtyData = Object.fromEntries(slots.map((i) => [`qty_${i}`, { type: 'string', __example__: '0' }]));
+  // Backlog #38: pick up from store, one-time orders only. Points arrive in the message data like the products.
+  const pickupData = sub
+    ? {}
+    : {
+        has_pickup: { type: 'boolean', __example__: true },
+        stores: {
+          type: 'array',
+          items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' } } },
+          __example__: [{ id: 'p1', title: 'Organic Mela', description: 'Stall 12, Jayanagar' }],
+        },
+        stores_info: { type: 'string', __example__: '📍 *Organic Mela*: [Open in Maps](https://maps.google.com/?q=12.93,77.58)' },
+      };
+  const pickupPass = sub ? {} : { has_pickup: '${data.has_pickup}', stores: '${data.stores}', stores_info: '${data.stores_info}' };
 
   const productsScreen = {
     id: 'PRODUCTS',
@@ -68,6 +81,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
       // Backlog #29: vendor's banner (base64 JPEG) from the message data; hidden when none is set.
       banner: { type: 'string', __example__: NO_BANNER_IMAGE },
       show_banner: { type: 'boolean', __example__: false },
+      ...pickupData,
     },
     layout: {
       type: 'SingleColumnLayout',
@@ -100,6 +114,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
               ...Object.fromEntries(PREFILL_KEYS.map((k) => [`prefill_${k}`, `\${data.prefill_${k}}`])),
               ...(sub ? { prefill_email: '${data.prefill_email}' } : {}),
               ask_phone: '${data.ask_phone}',
+              ...pickupPass,
             },
           },
         },
@@ -153,99 +168,94 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
       ...emailData,
       ...askPhoneData,
       ...(sub ? { frequency: { type: 'string', __example__: 'weekly' } } : {}),
+      ...pickupData,
     },
-    layout: {
-      type: 'SingleColumnLayout',
-      children: [
-        {
-          type: 'TextInput',
-          name: 'name',
-          label: 'Your name',
-          'input-type': 'text',
-          required: true,
-          'init-value': '${data.prefill_name}',
-        },
-        // Backlog #40: flat no. + apartment/area (both required), so the dashboard's Apartment column is never empty.
-        // Labels: Meta caps TextInput labels at 20 characters.
-        {
-          type: 'TextInput',
-          name: 'line1',
-          label: 'Flat / house no.',
-          'helper-text': 'e.g. B-204, Block C',
-          'input-type': 'text',
-          required: true,
-          'init-value': '${data.prefill_line1}',
-        },
-        {
-          type: 'TextInput',
-          name: 'apartment',
-          label: 'Apartment, area',
-          'helper-text': 'e.g. Prestige Lakeside, Whitefield',
-          'input-type': 'text',
-          'max-chars': 100,
-          required: true,
-          'init-value': '${data.prefill_apartment}',
-        },
-        {
-          type: 'TextInput',
-          name: 'landmark',
-          label: 'Landmark (optional)',
-          'input-type': 'text',
-          required: false,
-          'init-value': '${data.prefill_landmark}',
-        },
-        {
-          type: 'TextInput',
-          name: 'pincode',
-          label: 'Pincode',
-          'input-type': 'number',
-          required: true,
-          'init-value': '${data.prefill_pincode}',
-        },
-        {
-          type: 'TextInput',
-          name: 'phone',
-          label: 'Mobile number',
-          'input-type': 'phone',
-          'helper-text': '10-digit number for payment & delivery',
-          required: false,
-          'init-value': '${data.prefill_phone}',
-          visible: '${data.ask_phone}',
-        },
-        ...(sub
-          ? [
-              {
-                type: 'TextInput',
-                name: 'email',
-                label: 'Email',
-                'input-type': 'email',
-                'helper-text': 'For your AutoPay mandate receipts',
-                required: true,
-                'init-value': '${data.prefill_email}',
-              },
-            ]
-          : []),
-        {
-          type: 'Footer',
-          label: 'Continue',
-          // Hidden slots may submit "0", "" or nothing: the submit handler must use only slotMap keys and treat a missing/empty qty as 0.
-          'on-click-action': {
-            name: 'complete',
-            payload: {
-              ...Object.fromEntries(slots.map((i) => [`qty_${i}`, `\${data.qty_${i}}`])),
-              name: '${form.name}',
-              line1: '${form.line1}',
-              apartment: '${form.apartment}',
-              landmark: '${form.landmark}',
-              pincode: '${form.pincode}',
-              phone: '${form.phone}',
-              ...(sub ? { frequency: '${data.frequency}', email: '${form.email}' } : {}),
-            },
-          },
-        },
-      ],
-    },
+    layout: { type: 'SingleColumnLayout', children: sub ? subscribeAddressChildren() : orderAddressChildren() },
   };
+
+  function nameInput() {
+    return { type: 'TextInput', name: 'name', label: 'Your name', 'input-type': 'text', required: true, 'init-value': '${data.prefill_name}' };
+  }
+  function phoneInput() {
+    return {
+      type: 'TextInput',
+      name: 'phone',
+      label: 'Mobile number',
+      'input-type': 'phone',
+      'helper-text': '10-digit number for payment & delivery',
+      required: false,
+      'init-value': '${data.prefill_phone}',
+      visible: '${data.ask_phone}',
+    };
+  }
+  // Backlog #40: flat no. + apartment/area (both required), so the dashboard's Apartment column is never empty.
+  // Labels: Meta caps TextInput labels at 20 characters.
+  function addressInputs() {
+    return [
+      { type: 'TextInput', name: 'line1', label: 'Flat / house no.', 'helper-text': 'e.g. B-204, Block C', 'input-type': 'text', required: true, 'init-value': '${data.prefill_line1}' },
+      {
+        type: 'TextInput',
+        name: 'apartment',
+        label: 'Apartment, area',
+        'helper-text': 'e.g. Prestige Lakeside, Whitefield',
+        'input-type': 'text',
+        'max-chars': 100,
+        required: true,
+        'init-value': '${data.prefill_apartment}',
+      },
+      { type: 'TextInput', name: 'landmark', label: 'Landmark (optional)', 'input-type': 'text', required: false, 'init-value': '${data.prefill_landmark}' },
+      { type: 'TextInput', name: 'pincode', label: 'Pincode', 'input-type': 'number', required: true, 'init-value': '${data.prefill_pincode}' },
+    ];
+  }
+  // Hidden slots may submit "0", "" or nothing: the submit handler must use only slotMap keys and treat a missing/empty qty as 0.
+  function qtyPayload() {
+    return Object.fromEntries(slots.map((i) => [`qty_${i}`, `\${data.qty_${i}}`]));
+  }
+  function addressPayload() {
+    return { line1: '${form.line1}', apartment: '${form.apartment}', landmark: '${form.landmark}', pincode: '${form.pincode}' };
+  }
+  function complete(payload: Record<string, string>) {
+    return { type: 'Footer', label: 'Continue', 'on-click-action': { name: 'complete', payload } };
+  }
+
+  function subscribeAddressChildren() {
+    const email = {
+      type: 'TextInput',
+      name: 'email',
+      label: 'Email',
+      'input-type': 'email',
+      'helper-text': 'For your AutoPay mandate receipts',
+      required: true,
+      'init-value': '${data.prefill_email}',
+    };
+    return [
+      nameInput(),
+      ...addressInputs(),
+      phoneInput(),
+      email,
+      complete({ ...qtyPayload(), name: '${form.name}', ...addressPayload(), phone: '${form.phone}', frequency: '${data.frequency}', email: '${form.email}' }),
+    ];
+  }
+
+  // Backlog #38: the tick box (only when the vendor has pickup points) swaps the address for a pickup point dropdown.
+  // Meta: a Footer inside an If must be in both branches, and none outside it. Validated as a draft 2026-12-05.
+  function orderAddressChildren() {
+    return [
+      { type: 'OptIn', name: 'pickup', label: 'Pick up from store (no delivery fee)', visible: '${data.has_pickup}' },
+      nameInput(),
+      phoneInput(),
+      {
+        type: 'If',
+        condition: '${form.pickup}',
+        then: [
+          { type: 'Dropdown', name: 'store', label: 'Pickup point', required: true, 'data-source': '${data.stores}' },
+          { type: 'TextBody', markdown: true, text: '${data.stores_info}' },
+          complete({ ...qtyPayload(), pickup: '${form.pickup}', store: '${form.store}', name: '${form.name}', phone: '${form.phone}' }),
+        ],
+        else: [...addressInputs(), complete({ ...qtyPayload(), pickup: '${form.pickup}', name: '${form.name}', ...addressPayload(), phone: '${form.phone}' })],
+      },
+    ];
+  }
 
   return { version: FLOW_JSON_VERSION, screens: sub ? [productsScreen, frequencyScreen, addressScreen] : [productsScreen, addressScreen] };
 }
@@ -254,11 +264,17 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
 export function orderFlowData(
   products: Product[],
   prefill: Address | null,
-  opts: { askPhone?: boolean; banner?: string | null; subscriptionDiscount?: number } = {},
-): { data: Record<string, string | boolean>; slotMap: Record<string, string> } {
+  opts: {
+    askPhone?: boolean;
+    banner?: string | null;
+    subscriptionDiscount?: number;
+    /** Backlog #38 (order Flow only): the vendor's pickup points; none hides the tick box. */
+    pickupPoints?: { id: string; name: string; description: string; mapsUrl: string | null }[];
+  } = {},
+): { data: Record<string, unknown>; slotMap: Record<string, string> } {
   if (products.length > MAX_PRODUCT_SLOTS)
     throw new Error(`Order flow supports at most ${MAX_PRODUCT_SLOTS} active products (got ${products.length})`);
-  const data: Record<string, string | boolean> = {};
+  const data: Record<string, unknown> = {};
   const slotMap: Record<string, string> = {};
   for (const i of slots) {
     const p = products[i - 1];
@@ -284,6 +300,14 @@ export function orderFlowData(
   data.ask_phone = opts.askPhone ?? false;
   data.banner = opts.banner || NO_BANNER_IMAGE;
   data.show_banner = Boolean(opts.banner);
+  if (opts.pickupPoints) {
+    const points = opts.pickupPoints;
+    data.has_pickup = points.length > 0;
+    // Hidden parts still need valid values: a placeholder option and non-empty text.
+    data.stores = points.length ? points.map((p) => ({ id: p.id, title: p.name, description: p.description })) : [{ id: 'none', title: '-' }];
+    const links = points.filter((p) => p.mapsUrl).map((p) => `📍 *${p.name}*: [Open in Maps](${p.mapsUrl})`);
+    data.stores_info = links.length ? links.join('\n') : points.length ? '📍 Collect your order at the pickup point you choose.' : '-';
+  }
   return { data, slotMap };
 }
 

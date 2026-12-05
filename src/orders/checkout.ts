@@ -1,5 +1,5 @@
 import { and, eq, ne } from 'drizzle-orm';
-import { ctaUrlMsg, framed, locationRequestMsg, textMsg, type OutboundMessage } from '../channels/whatsapp/builders.js';
+import { ctaUrlMsg, framed, locationMsg, locationRequestMsg, textMsg, type OutboundMessage } from '../channels/whatsapp/builders.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
 import type { Product } from '../catalog/catalog-repo.js';
 import type { Customer } from '../customers/customer-repo.js';
@@ -30,6 +30,7 @@ export function buildOrderSummary(
     })),
     total: formatPaise(order.totalPaise),
     window,
+    ...(order.pickup ? { pickup: order.pickup.name } : {}),
   });
 }
 
@@ -189,11 +190,27 @@ async function confirmWithLink(
     return 'confirmed';
   }
   const s = await getTenantSettings(deps.db, tenant.id);
-  const text = tenant.copy.orderConfirmed({ orderCode: order.orderCode, window: windowText(s.deliveryDaysMin, s.deliveryDaysMax) });
+  const text = tenant.copy.orderConfirmed({
+    orderCode: order.orderCode,
+    window: windowText(s.deliveryDaysMin, s.deliveryDaysMax),
+    ...(order.pickup ? { pickup: order.pickup.name } : {}),
+  });
   try {
     await sendAndLog(deps, tenant, customer, textMsg(text), text);
   } catch (err) {
     deps.log.error({ tenantId: tenant.id, orderId: order.id, err: errInfo(err) }, 'order confirmation send failed');
+  }
+  // Backlog #38: a pickup order gets the point's location pin instead of a location request.
+  if (order.pickup) {
+    const p = order.pickup;
+    if (p.latitude !== null && p.longitude !== null) {
+      try {
+        await sendAndLog(deps, tenant, customer, locationMsg({ lat: p.latitude, lng: p.longitude, name: p.name, address: p.description }), `📍 ${p.name}`);
+      } catch (err) {
+        deps.log.error({ tenantId: tenant.id, orderId: order.id, err: errInfo(err) }, 'pickup location send failed');
+      }
+    }
+    return 'confirmed';
   }
   // No pin yet, or the saved one was shared for another pincode (backlog #23): ask for this address's location.
   if (!order.location) {

@@ -19,6 +19,8 @@ import {
 
 /** `phone` (10-digit Indian mobile) is only stored for customers without a WhatsApp phone (BSUID-only). */
 /** Backlog #40: `line1` = flat / house no., `apartment` = apartment + area (required on new orders; older ones have neither split). */
+/** Backlog #38: a pickup point copied onto the order, so editing or deleting the point never changes past orders. */
+export type PickupSnapshot = { id: string; name: string; description: string; mapsUrl: string | null; latitude: number | null; longitude: number | null };
 export type Address = { name: string; line1: string; apartment?: string; landmark?: string; pincode: string; phone?: string };
 /** `pincode`: the delivery pincode the pin was shared for (backlog #23); absent on pins saved before 2026-12-04. */
 export type GeoLocation = { lat: number; lng: number; pincode?: string };
@@ -262,7 +264,10 @@ export const orders = pgTable(
     deliveryDate: date('delivery_date', { mode: 'string' }).notNull(),
     address: jsonb('address').$type<Address>().notNull(),
     location: jsonb('location').$type<GeoLocation>(),
-    pincode: char('pincode', { length: 6 }).notNull(),
+    /** Null for pickup orders (backlog #38). */
+    pincode: char('pincode', { length: 6 }),
+    /** Backlog #38: the pickup point as it was when ordered; null for deliveries. */
+    pickup: jsonb('pickup').$type<PickupSnapshot>(),
     subtotalPaise: integer('subtotal_paise').notNull(),
     deliveryFeePaise: integer('delivery_fee_paise').notNull(),
     totalPaise: integer('total_paise').notNull(),

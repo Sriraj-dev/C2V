@@ -60,9 +60,12 @@ export const nutrifarmCopy: TenantCopy = {
     "⚠️ *That mobile number doesn't look right.*\nPlease enter a 10-digit number so we can reach you for delivery.",
   belowMinimum: (min) => `🛒 *Our minimum order is ${min}.*\nPlease add a few more packs and try again.`,
   orderSummary: (o) =>
-    `Order *${o.orderCode}*\n\n${o.lines.map(lineText).join('\n')}\n\n💰 *Total: ${o.total}*\n🚚 Delivery: *within ${o.window}*`,
+    `Order *${o.orderCode}*\n\n${o.lines.map(lineText).join('\n')}\n\n💰 *Total: ${o.total}*\n${o.pickup ? `🏬 Pickup at *${o.pickup}*: ready within *${o.window}*` : `🚚 Delivery: *within ${o.window}*`}`,
   orderConfirmed: (o) =>
-    `✅ *Payment received, Thank you!*\n\nYour order *${o.orderCode}* is confirmed.\n🚚 Your eggs will reach you within *${o.window}*.\n\nWe'll message you when they're on the way.`,
+    o.pickup
+      ? `✅ *Payment received, Thank you!*\n\nYour order *${o.orderCode}* is confirmed.\n🏬 It will be ready for pickup at *${o.pickup}* within *${o.window}*.\n\nWe'll message you when it's ready.`
+      : `✅ *Payment received, Thank you!*\n\nYour order *${o.orderCode}* is confirmed.\n🚚 Your eggs will reach you within *${o.window}*.\n\nWe'll message you when they're on the way.`,
+  pickupUnavailable: () => '⚠️ *That pickup point is no longer available.*\nPlease tap *Order Eggs* in the menu and choose again.',
   linkExpired: (o) => `⌛ Your payment link for order *${o.orderCode}* has expired.\n\nTap *Order Eggs* in the menu to order again.`,
   subscriptionSummary: (o) =>
     `${o.lines.map(lineText).join('\n')}\n\n💰 *${o.perDelivery}* per delivery\n🔁 *${capitalise(o.frequency)}*\n🚚 Each delivery reaches you within *${o.window}*\n\nTap *Set up AutoPay* to approve it in your UPI app.`,

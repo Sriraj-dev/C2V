@@ -1,7 +1,7 @@
 import type { Product } from '../catalog/catalog-repo.js';
 import type { Address, Customer } from '../customers/customer-repo.js';
 import type { Db } from '../db/client.js';
-import { orderItems, orders, type GeoLocation } from '../db/schema.js';
+import { orderItems, orders, type GeoLocation, type PickupSnapshot } from '../db/schema.js';
 import { generateOrderCode } from '../domain/order-code.js';
 import { normalizePincode } from '../domain/pincode.js';
 import { getTenantSettings } from '../tenants/settings-repo.js';
@@ -15,7 +15,9 @@ export interface OrderLine {
 
 export type OrderSubmission =
   /** `phone` is the raw Flow field (unvalidated); the submit handler decides whether it is needed. */
-  | { lines: OrderLine[]; address: Address; phone: string }
+  | { lines: OrderLine[]; address: Address; phone: string; pickupPointId?: undefined }
+  /** Backlog #38: `address` holds only the name; `pickupPointId` is unchecked. */
+  | { lines: OrderLine[]; address: Address; phone: string; pickupPointId: string }
   | { error: 'no_items' }
   | { error: 'invalid_pincode'; raw: string }
   | { error: 'invalid_address' };
@@ -54,6 +56,13 @@ export function parseOrderSubmission(
   const lines: OrderLine[] = [...qtyByProduct].map(([id, quantity]) => ({ product: byId.get(id)!, quantity }));
   if (lines.length === 0) return { error: 'no_items' };
 
+  // Backlog #38: a pickup order has a pickup point instead of an address (the handler checks the point exists).
+  if (response.pickup === true || response.pickup === 'true') {
+    const name = str(response.name);
+    if (!name || name.length > MAX_NAME) return { error: 'invalid_address' };
+    return { lines, pickupPointId: str(response.store), address: { name, line1: '', pincode: '' }, phone: str(response.phone) };
+  }
+
   const rawPincode = str(response.pincode);
   const pincode = normalizePincode(rawPincode);
   if (!pincode) return { error: 'invalid_pincode', raw: rawPincode };
@@ -79,6 +88,8 @@ export interface CreateOrderInput {
   deliveryDate: string;
   /** productId -> paise; overrides DB price (subscription charges). */
   unitPrices?: Record<string, number>;
+  /** Backlog #38: a pickup order: no delivery fee, no pincode. */
+  pickup?: PickupSnapshot;
 }
 
 const ORDER_CODE_CONSTRAINT = 'orders_tenant_order_code_uq';
@@ -115,7 +126,7 @@ export async function createOrder(
     return { product: l.product, quantity: l.quantity, unit, total: unit * l.quantity };
   });
   const subtotal = priced.reduce((s, l) => s + l.total, 0);
-  const fee = settings.deliveryFeePaise;
+  const fee = input.pickup ? 0 : settings.deliveryFeePaise;
 
   for (let attempt = 1; ; attempt++) {
     try {
@@ -132,7 +143,8 @@ export async function createOrder(
             deliveryDate: input.deliveryDate,
             address: input.address,
             location: input.location,
-            pincode: input.address.pincode,
+            pincode: input.pickup ? null : input.address.pincode,
+            pickup: input.pickup ?? null,
             subtotalPaise: subtotal,
             deliveryFeePaise: fee,
             totalPaise: subtotal + fee,

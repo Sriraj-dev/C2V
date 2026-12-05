@@ -22,6 +22,19 @@ ships them.
    suffix, `PATCH /admin/settings { subscriptionDiscountPercent }`. Help text: "Subscribers pay this much less per
    pack. Shown in the subscribe form and the WhatsApp menu. 0 = no discount." Subscription detail items already
    come back at the discounted price.
+6. **Pick up from store (backlog #38).** Contract: admin-api §10a and the OrderView `pickup` / nullable `pincode`.
+   - Settings (or its own small page): **Pickup points** list with add / edit / delete (name max 30, description
+     max 100, optional Google Maps link). Show `hasPin: false` as the hint in §10a. Max 10 (422
+     `too_many_pickup_points`). Explain: "Customers see a 'Pick up from store' tick box in the order form when you
+     have at least one point. Pickup orders have no delivery fee."
+   - Orders table / phone cards / order page / customer page: for `pickup` orders show **"🏬 Pickup · <name>"** in
+     place of pincode/area/apartment/address, with the description and an "Open in Maps" link on the order page.
+   - Actions on a pickup order: no Assign; from `confirmed` a **"Ready for pickup"** button (POST out-for-delivery);
+     the `out_for_delivery` status reads **"Ready for pickup"** for these orders; Delivered reads "Collected" is
+     optional (keep "Delivered" if simpler). Deliver by reads "Ready by".
+   - Deliveries page and print sheet: leave pickup orders out (they never have a partner).
+   - Pincode filter: pickup orders have `pincode: null`.
+
 2. **Done 2026-12-05 (99820c1).** **Farm closed until a date (backlog #37).** In the Farm status card, when the switch is on, an optional "Closed
    until" date picker (today or later; inclusive: the farm opens the next day). `PATCH /admin/settings
    { farmClosedUntil: 'YYYY-MM-DD' | null }` (also together with `farmClosed: true`). Show "Opens again on <next

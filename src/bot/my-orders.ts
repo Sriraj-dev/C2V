@@ -78,7 +78,9 @@ export async function sendMyOrders(deps: AppDeps, tenant: TenantConfig, customer
   const today = istToday(deps.now());
   const rows = orders.map((o) => ({
     orderCode: o.orderCode,
-    status: o.source === 'subscription' && o.status === 'payment_pending' ? upcomingLabel(o.deliveryDate, today, deliveryDaysMax) : orderStatusLabel(o.status),
+    status: o.source === 'subscription' && o.status === 'payment_pending' ? upcomingLabel(o.deliveryDate, today, deliveryDaysMax) : o.pickup && (o.status === 'confirmed' || o.status === 'out_for_delivery')
+          ? `${o.status === 'confirmed' ? 'Confirmed, pickup' : 'Ready for pickup'} at ${o.pickup.name}` // backlog #38
+          : orderStatusLabel(o.status),
     expectedBy: formatDeliveryDate(o.deliveryDate),
     total: formatPaise(o.totalPaise),
   }));

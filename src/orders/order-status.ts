@@ -6,6 +6,8 @@ import {
   DELIVERED_TEMPLATE_LANG,
   OUT_FOR_DELIVERY_TEMPLATE,
   OUT_FOR_DELIVERY_TEMPLATE_LANG,
+  READY_FOR_PICKUP_TEMPLATE,
+  READY_FOR_PICKUP_TEMPLATE_LANG,
   REFUNDED_TEMPLATE,
   REFUNDED_TEMPLATE_LANG,
 } from '../channels/whatsapp/templates.js';
@@ -63,6 +65,11 @@ const TRANSITIONS: Record<string, readonly TargetStatus[]> = {
   assigned: ['out_for_delivery', 'assigned', 'cancelled'],
   out_for_delivery: ['delivered', 'cancelled'],
 };
+/** Backlog #38: a pickup order has no partner: confirmed goes straight to out_for_delivery (= ready for pickup). */
+const PICKUP_TRANSITIONS: Record<string, readonly TargetStatus[]> = {
+  confirmed: ['out_for_delivery', 'cancelled'],
+  out_for_delivery: ['delivered', 'cancelled'],
+};
 
 export interface UpdateStatusResult {
   order: Order;
@@ -92,7 +99,7 @@ export async function updateStatus(
   if (!order) throw new OrderNotFoundError();
   // A delivery partner may only move an order that is (still) assigned to them.
   if (opts.actorPartnerId && order.assignedPartnerId !== opts.actorPartnerId) throw new OrderNotFoundError();
-  if (!TRANSITIONS[order.status]?.includes(to)) {
+  if (!(order.pickup ? PICKUP_TRANSITIONS : TRANSITIONS)[order.status]?.includes(to)) {
     throw new InvalidTransitionError(`Cannot move order ${order.orderCode} from ${order.status} to ${to}`);
   }
 
@@ -151,7 +158,9 @@ export async function updateStatus(
   const [name, lang, params] =
     to === 'delivered'
       ? [DELIVERED_TEMPLATE, DELIVERED_TEMPLATE_LANG, [updated.orderCode]]
-      : [OUT_FOR_DELIVERY_TEMPLATE, OUT_FOR_DELIVERY_TEMPLATE_LANG, [updated.orderCode]];
+      : updated.pickup
+        ? [READY_FOR_PICKUP_TEMPLATE, READY_FOR_PICKUP_TEMPLATE_LANG, [updated.orderCode, updated.pickup.name]]
+        : [OUT_FOR_DELIVERY_TEMPLATE, OUT_FOR_DELIVERY_TEMPLATE_LANG, [updated.orderCode]];
   try {
     await sendAndLog(deps, tenant, customer, templateMsg(name, lang, params), `[template ${name}] ${params.join(' · ')}`);
   } catch (err) {

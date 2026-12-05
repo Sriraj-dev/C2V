@@ -29,6 +29,9 @@ function walk(node: unknown, visit: (n: any) => void): void {
   }
 }
 
+/** Backlog #38: the delivery Footer sits in the pickup If's else branch. */
+const deliveryFooter = () => screen('ADDRESS').layout.children.find((c: any) => c.type === 'If').else.find((c: any) => c.type === 'Footer');
+
 describe('buildOrderFlowJson', () => {
   it('uses version 7.3, no data_api_version, ADDRESS terminal', () => {
     expect(flow.version).toBe('7.3');
@@ -53,10 +56,10 @@ describe('buildOrderFlowJson', () => {
   });
 
   it('complete payload has qty_1..8, name, line1, landmark, pincode', () => {
-    const footer = screen('ADDRESS').layout.children.find((c: any) => c.type === 'Footer');
+    const footer = deliveryFooter();
     expect(footer['on-click-action'].name).toBe('complete');
     expect(Object.keys(footer['on-click-action'].payload).sort()).toEqual(
-      [...Array.from({ length: 8 }, (_, i) => `qty_${i + 1}`), 'name', 'line1', 'apartment', 'landmark', 'pincode', 'phone'].sort(),
+      [...Array.from({ length: 8 }, (_, i) => `qty_${i + 1}`), 'pickup', 'name', 'line1', 'apartment', 'landmark', 'pincode', 'phone'].sort(),
     );
   });
 
@@ -108,8 +111,7 @@ describe('ADDRESS phone field', () => {
     expect(field().required).not.toBe(true);
   });
   it('completes with phone and forwards ask_phone + prefill_phone from PRODUCTS', () => {
-    const footer = screen('ADDRESS').layout.children.find((c: any) => c.type === 'Footer');
-    expect(footer['on-click-action'].payload.phone).toBe('${form.phone}');
+    expect(deliveryFooter()['on-click-action'].payload.phone).toBe('${form.phone}');
     const nav = screen('PRODUCTS').layout.children.find((c: any) => c.type === 'Footer')['on-click-action'];
     expect(nav.payload.ask_phone).toBe('${data.ask_phone}');
     expect(nav.payload.prefill_phone).toBe('${data.prefill_phone}');
@@ -126,7 +128,7 @@ describe('Meta limits', () => {
       if (isStatic(sc.title)) expect(sc.title.length, `title ${sc.id}`).toBeLessThanOrEqual(30);
       walk(sc.layout, (n) => {
         if (!isStatic(n.label)) return;
-        const max = n.type === 'Footer' ? 35 : 20;
+        const max = n.type === 'Footer' ? 35 : n.type === 'OptIn' ? 120 : 20;
         expect(n.label.length, `${n.type} "${n.label}"`).toBeLessThanOrEqual(max);
       });
       walk(sc.layout, (n) => {

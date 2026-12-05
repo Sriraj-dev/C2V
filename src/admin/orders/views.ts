@@ -24,7 +24,10 @@ export interface OrderView {
   /** Set for subscription orders. */
   subscriptionId: string | null;
   deliveryDate: string;
-  pincode: string;
+  /** Null for pickup orders (backlog #38). */
+  pincode: string | null;
+  /** Backlog #38: the pickup point (as ordered) for a pickup order; null for deliveries. */
+  pickup: { id: string; name: string; description: string; mapsUrl: string | null } | null;
   /** The vendor's name for this pincode (else the bundled list's), e.g. 'Koramangala'; null when unknown. */
   areaName: string | null;
   address: Address;
@@ -58,7 +61,7 @@ export async function toOrderViews(db: Db, tenantId: string, rows: OrderRow[]): 
   const customerIds = uniq(rows.map((r) => r.customerId));
   const partnerIds = uniq(rows.flatMap((r) => (r.assignedPartnerId ? [r.assignedPartnerId] : [])));
 
-  const pins = uniq(rows.map((r) => r.pincode));
+  const pins = uniq(rows.flatMap((r) => (r.pincode ? [r.pincode] : [])));
   const [itemRows, customerRows, partnerRows, paymentRows, pincodeRows] = await Promise.all([
     db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds)).orderBy(asc(orderItems.position), asc(orderItems.createdAt)),
     db.select().from(customers).where(and(eq(customers.tenantId, tenantId), inArray(customers.id, customerIds))),
@@ -75,7 +78,7 @@ export async function toOrderViews(db: Db, tenantId: string, rows: OrderRow[]): 
     db
       .select({ pincode: pincodes.pincode, areaName: pincodes.areaName })
       .from(pincodes)
-      .where(and(eq(pincodes.tenantId, tenantId), inArray(pincodes.pincode, pins))),
+      .where(and(eq(pincodes.tenantId, tenantId), inArray(pincodes.pincode, pins.length ? pins : ['']))),
   ]);
   const areaByPincode = new Map(pincodeRows.map((p) => [p.pincode, p.areaName]));
 
@@ -112,7 +115,8 @@ export async function toOrderViews(db: Db, tenantId: string, rows: OrderRow[]): 
       subscriptionId: r.subscriptionId ?? null,
       deliveryDate: r.deliveryDate,
       pincode: r.pincode,
-      areaName: areaByPincode.get(r.pincode) ?? areaForPincode(r.pincode),
+      pickup: r.pickup ? { id: r.pickup.id, name: r.pickup.name, description: r.pickup.description, mapsUrl: r.pickup.mapsUrl } : null,
+      areaName: r.pincode ? (areaByPincode.get(r.pincode) ?? areaForPincode(r.pincode)) : null,
       address: r.address,
       location: r.location ?? null,
       mapUrl: r.location ? `https://maps.google.com/?q=${r.location.lat},${r.location.lng}` : null,
