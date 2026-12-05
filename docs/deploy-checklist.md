@@ -4,6 +4,15 @@ What to change once the bot is on Google Cloud Run and the dashboard is on Verce
 `runbook.md` (§4 Cloud Run, §5 Meta, §6 Cashfree, §6a daily job, §7 smoke test). Written 2026-12-05; the number,
 display name, Flows, templates, slash menu and icebreakers are already live on the real number.
 
+## Status (2026-12-05)
+
+- Bot deployed: GCP project `customer2vendor`, service `c2v-bot`, region `asia-south1`,
+  **`https://c2v-bot-727515925979.asia-south1.run.app`**. Secrets in Secret Manager; `PUBLIC_BASE_URL` set;
+  still on **sandbox** Cashfree keys. The default compute service account needed `roles/cloudbuild.builds.builder`
+  (new projects don't grant it).
+- Daily job `subscription-charges` created (09:00 IST).
+- Not done yet: switch the WhatsApp number's webhook, Cashfree production keys + subscriptions webhook, Vercel.
+
 ## Order
 
 1. Deploy the bot (runbook §4) and note its address, e.g. `https://c2v-bot-xxxx.a.run.app`.
