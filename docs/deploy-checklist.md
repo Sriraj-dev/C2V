@@ -11,7 +11,9 @@ display name, Flows, templates, slash menu and icebreakers are already live on t
   still on **sandbox** Cashfree keys. The default compute service account needed `roles/cloudbuild.builds.builder`
   (new projects don't grant it).
 - Daily job `subscription-charges` created (09:00 IST).
-- Not done yet: switch the WhatsApp number's webhook, Cashfree production keys + subscriptions webhook, Vercel.
+- Dashboard deployed on Vercel: **`https://c2v-admin-dashboard.vercel.app`** (`C2V_API_URL` and `PUBLIC_APP_URL` set;
+  both must be full `https://` URLs, and Vercel needs a redeploy after any env change).
+- Not done yet: switch the WhatsApp number's webhook, Cashfree production keys + subscriptions webhook.
 
 ## Order
 
