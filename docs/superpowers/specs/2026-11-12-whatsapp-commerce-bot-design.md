@@ -127,6 +127,22 @@ Grouped by when they are needed (user, 2026-12-03).
     have any questions, tap *Help* in the menu." · FOOTER "Organic Nutri Farm". 5–7 working days is Cashfree's
     standard refund time. Sent from `refundOrder` (one-time orders only) after the refund succeeds, best effort like
     the other status templates, and not for `already_refunded`.
+37. **Farm closed until a date (client, 2026-12-05).** Optional "closed until" date with the Farm closed switch; the
+    farm opens again by itself the day after (no job: every check compares with today in IST). The closed reply
+    can say when it reopens. Bot + admin API + dashboard date picker.
+38. **Pick up from store (client, 2026-12-05).** Vendor manages pickup points (name + short description, e.g. an event
+    stall; optional map pin) in the dashboard. On the form's address step a "Pick up from store" tick box (hidden when
+    there are no pickup points) shows a store dropdown and skips the address fields. Orders carry the pickup point;
+    no pincode check, no partner. Needs new published form versions. Open: one-time only or subscriptions too.
+39. **Deliver-by urgency on the orders page (client, 2026-12-05).** Next to "Deliver by": overdue (red), due today or
+    tomorrow (amber), later (plain), like the partner page's overdue mark. Dashboard only.
+40. **Apartment column on the orders page (client, 2026-12-05).** Short address next to the pincode, full address on
+    hover. Open: show the typed address shortened, or add an optional "Apartment / building" field to the form.
+41. **Subscription discount (client, 2026-12-05).** Vendor setting 0-50 %. Subscribe form shows the original price
+    struck through and the discounted price; charges use the discounted price; the Subscribe menu row and /Subscribe
+    description mention "save X%". 0 % = exactly as today.
+42. **Per-product images in the forms (client, 2026-12-05; tentative, last).** A small picture per product (max 6-8).
+    Needs a quick test of WhatsApp's form size limits first; not promised to the client.
 
 ### 9b. After release
 
