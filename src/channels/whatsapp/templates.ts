@@ -16,6 +16,9 @@ export const DELIVERED_TEMPLATE_LANG = 'en';
 export const OUT_FOR_DELIVERY_TEMPLATE = 'out_for_delivery_template';
 export const OUT_FOR_DELIVERY_TEMPLATE_LANG = 'en_US';
 /** Refund notification (backlog #33, approved 2026-12-05): {{1}} order code, {{2}} amount in rupees. */
+/** Backlog #38: sent instead of the out-for-delivery template when a pickup order is marked ready. */
+export const READY_FOR_PICKUP_TEMPLATE = 'order_ready_for_pickup';
+export const READY_FOR_PICKUP_TEMPLATE_LANG = 'en';
 export const REFUNDED_TEMPLATE = 'order_refunded';
 export const REFUNDED_TEMPLATE_LANG = 'en';
 
@@ -106,8 +109,21 @@ export function refundTemplates(): TemplateDef[] {
   ];
 }
 
+export function pickupTemplates(): TemplateDef[] {
+  return [
+    def(READY_FOR_PICKUP_TEMPLATE, READY_FOR_PICKUP_TEMPLATE_LANG, [
+      header('Ready for pickup'),
+      bodyOf(
+        '🏬 Your order *{{1}}* is ready for pickup at *{{2}}*.\n\nPlease show this message when you collect it. If you need help, tap *Help* in the menu.',
+        ['NF-7K3QX9', 'Organic Mela, Stall 12'],
+      ),
+      FOOTER,
+    ]),
+  ];
+}
+
 export function allTemplates(): TemplateDef[] {
-  return [...subscriptionTemplates(), ...orderStatusTemplates(), ...refundTemplates()];
+  return [...subscriptionTemplates(), ...orderStatusTemplates(), ...refundTemplates(), ...pickupTemplates()];
 }
 
 type Component = { type?: string; text?: string; buttons?: { text?: string }[] };

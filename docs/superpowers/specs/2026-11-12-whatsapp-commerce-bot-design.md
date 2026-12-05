@@ -226,3 +226,26 @@ window instead; they still get confirmed / out for delivery / delivered messages
 - `subscription_skipped_farm_closed` (en) — HEADER "Sorry for the inconvenience" · BODY "Our farm is currently closed, so this delivery is *skipped* and you won't be charged.\n\nYour subscription stays active.\n📅 Next delivery: around *{{1}}*.\n\nThank you for understanding 🙏" · FOOTER "Organic Nutri Farm". Params: next date.
 - `out_for_delivery_template` (en_US) — HEADER "On the way" · BODY "🚚 Your order *{{1}}* is out for delivery and will reach you *today*.\n\nThank you for ordering with us!" · FOOTER "Organic Nutri Farm". Params: order code.
 - `order_delivered` (en) — HEADER "Delivered" · BODY "✅ Your order *{{1}}* has been delivered.\n\nEnjoy your fresh eggs! If anything isn't right, tap *Help* in the menu." · FOOTER "Organic Nutri Farm". Params: order code.
+
+## 12. Pick up from store (backlog #38, decisions 2026-12-05)
+
+- **Pickup points**: the vendor adds them in the dashboard: name (max 30, the dropdown title), short description
+  (max 100, e.g. "Stall 12, Jayanagar grounds, Sat–Sun"), optional Google Maps link. The bot reads coordinates from
+  the link (full links directly; short `maps.app.goo.gl` links by following the redirect) for the location pin; a
+  link it can't read still works as the "Open in Maps" link. Deleting a point never touches past orders (they keep a
+  snapshot). At most 10 points.
+- **Form** (one-time orders only, never subscriptions): on the address page a "Pick up from store (no delivery fee)"
+  tick box, shown only when the vendor has at least one point. Ticked: the address fields are replaced by a
+  "Pickup point" dropdown (title = name, description under it) and a "📍 Find us" text with an "Open in Maps" link
+  per point. Name (and phone for BSUID customers) stay. Validated by Meta as a draft on 2026-12-05.
+- **Order**: no pincode check, no partner, **delivery fee 0**, **minimum order still applies**. The order stores
+  `pickup` (snapshot: id, name, description, mapsUrl, latitude, longitude) and has no pincode; the address holds
+  only the name (and phone). The saved delivery address is not overwritten. Ready-by date = the usual delivery
+  window.
+- **Messages**: the summary and confirmation say "Pickup at *<name>*" and "ready within …"; no location request.
+  After payment the bot sends a WhatsApp location pin of the point (when it has coordinates). Marking a pickup order
+  "out for delivery" means **ready for pickup**: template `order_ready_for_pickup` (en; HEADER "Ready for pickup" ·
+  BODY "🏬 Your order *{{1}}* is ready for pickup at *{{2}}*. Please show this message when you collect it. If you
+  need help, tap *Help* in the menu."; submitted 2026-12-05). Delivered is unchanged.
+- **Admin API**: `/admin/pickup-points` CRUD; orders get `pickup` (null for deliveries) and `pincode` may be null;
+  assigning a partner to a pickup order is refused (422).
