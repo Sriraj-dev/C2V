@@ -15,7 +15,7 @@ export const DELIVERED_TEMPLATE_LANG = 'en';
 /** Out-for-delivery notification (backlog #17): {{1}} order code. */
 export const OUT_FOR_DELIVERY_TEMPLATE = 'out_for_delivery_template';
 export const OUT_FOR_DELIVERY_TEMPLATE_LANG = 'en_US';
-/** Refund notification (backlog #33; submitted 2026-12-05, not sent yet): {{1}} order code, {{2}} amount in rupees. */
+/** Refund notification (backlog #33, approved 2026-12-05): {{1}} order code, {{2}} amount in rupees. */
 export const REFUNDED_TEMPLATE = 'order_refunded';
 export const REFUNDED_TEMPLATE_LANG = 'en';
 

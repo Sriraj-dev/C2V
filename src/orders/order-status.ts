@@ -6,7 +6,10 @@ import {
   DELIVERED_TEMPLATE_LANG,
   OUT_FOR_DELIVERY_TEMPLATE,
   OUT_FOR_DELIVERY_TEMPLATE_LANG,
+  REFUNDED_TEMPLATE,
+  REFUNDED_TEMPLATE_LANG,
 } from '../channels/whatsapp/templates.js';
+import { formatPaise } from '../domain/money.js';
 import { errInfo } from '../bot/log.js';
 import { customers, deliveryPartners, orders, payments } from '../db/schema.js';
 import { settleAndRaiseIfDue } from '../subscriptions/charges.js';
@@ -181,7 +184,8 @@ const CANCEL_ON_REFUND = ['confirmed', 'assigned', 'out_for_delivery'] as const;
  * Refunds a paid one-time order in full. Calls the provider first with the fixed id from `refundIdFor(orderId)`
  * (retries are idempotent at Cashfree); only on success marks the payment refunded and cancels the order
  * if it was still open (confirmed/assigned/out_for_delivery). Delivered/expired/cancelled keep their status.
- * Provider failure throws and leaves the DB unchanged. Sends no customer message.
+ * Provider failure throws and leaves the DB unchanged. After a new refund the customer gets the `order_refunded`
+ * template (backlog #33); a failed send is logged and never undoes the refund.
  */
 export async function refundOrder(deps: AppDeps, tenant: TenantConfig, orderId: string): Promise<RefundResult> {
   const order = await findOrderById(deps.db, tenant.id, orderId);
@@ -214,5 +218,28 @@ export async function refundOrder(deps: AppDeps, tenant: TenantConfig, orderId: 
     );
     throw new Error(`Refund was issued at the payment provider but the database update failed; re-run the refund for ${order.orderCode}`);
   }
+  await notifyRefunded(deps, tenant, order, payment.amountPaise);
   return 'refunded';
+}
+
+/** Best effort: "Your order X has been refunded… within 5–7 working days". */
+async function notifyRefunded(deps: AppDeps, tenant: TenantConfig, order: Order, amountPaise: number): Promise<void> {
+  try {
+    const [customer] = await deps.db
+      .select()
+      .from(customers)
+      .where(and(eq(customers.tenantId, tenant.id), eq(customers.id, order.customerId)))
+      .limit(1);
+    if (!customer) return;
+    const params = [order.orderCode, formatPaise(amountPaise).replace('₹', '')];
+    await sendAndLog(
+      deps,
+      tenant,
+      customer,
+      templateMsg(REFUNDED_TEMPLATE, REFUNDED_TEMPLATE_LANG, params),
+      `[template ${REFUNDED_TEMPLATE}] ${params.join(' · ')}`,
+    );
+  } catch (err) {
+    deps.log.error({ tenantId: tenant.id, orderId: order.id, err: errInfo(err) }, 'refund message send failed');
+  }
 }

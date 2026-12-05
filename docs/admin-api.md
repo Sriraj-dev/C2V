@@ -221,7 +221,7 @@ All return the updated order. Only transitions valid for the current status succ
 | `POST /admin/orders/:id/out-for-delivery` | none | `assigned` | `200 { order, notified }`. Sends the customer the out-for-delivery WhatsApp message; `notified: false` = status changed, but the message failed: show a warning |
 | `POST /admin/orders/:id/delivered` | none | `out_for_delivery` | `200 { order, notified }`. `notified: false` = delivered, but the customer's WhatsApp message failed: show a warning |
 | `POST /admin/orders/:id/cancel` | none | `confirmed`, `assigned`, `out_for_delivery` | `200 { order }`. **No money moves.** If `order.paymentStatus === 'paid'`, offer "Refund now?" |
-| `POST /admin/orders/:id/refund` | none | any one-time order whose payment is `paid` (or already `refunded`) | `200 { result: 'refunded' \| 'already_refunded', order }`. Full amount via Cashfree; also cancels the order if it is still open (`confirmed`, `assigned`, `out_for_delivery`); delivered, expired and cancelled orders keep their status. Safe to retry. 409 `refund_not_possible` (no payment, or payment not `paid`), 422 `not_supported` (subscription order), 502 `provider_error` if Cashfree fails (nothing changed) |
+| `POST /admin/orders/:id/refund` | none | any one-time order whose payment is `paid` (or already `refunded`) | `200 { result: 'refunded' \| 'already_refunded', order }`. Full amount via Cashfree; also cancels the order if it is still open (`confirmed`, `assigned`, `out_for_delivery`); delivered, expired and cancelled orders keep their status. A new refund sends the customer the `order_refunded` WhatsApp template ("…will reach your original payment method within 5–7 working days"); `already_refunded` sends nothing. Safe to retry. 409 `refund_not_possible` (no payment, or payment not `paid`), 422 `not_supported` (subscription order), 502 `provider_error` if Cashfree fails (nothing changed) |
 | `POST /admin/orders/bulk-assign` | `{ orderIds: string[] (1-100 uuids), partnerId (uuid) }` | as assign | `200 { results: BulkResult[] }` where `BulkResult = { orderId, ok: true, order: OrderView } \| { orderId, ok: false, error: { code, message } }`. Each order is handled separately; one failure doesn't stop the rest. Duplicate ids are processed once. The HTTP status is 200 even if every order failed: check `ok` |
 
 ---
@@ -557,5 +557,5 @@ POST /admin/products   { "sku": "x", "name": "", "pricePaise": 0 }
 ## 12. Not in this version
 
 Rate limiting (login, `/admin/*`, `/partner/*`), audit trail (who changed what), staff logins (the table supports several per tenant, but the
-CLI and dashboard assume one), unassigning open orders when a partner is deactivated, customer messages on cancel or refund, the out-for-delivery customer message,
+CLI and dashboard assume one), unassigning open orders when a partner is deactivated, customer messages on cancel, the out-for-delivery customer message,
 subscription refunds, pausing or editing a subscription, live push (polling is fine).

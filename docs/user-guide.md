@@ -113,7 +113,9 @@ payment_pending ──paid──▶ confirmed ──▶ assigned ──▶ out_f
 - **Delivered** sends the customer the delivered message.
 - **Cancel** only changes the status. **It does not return money.**
 - **Refund** returns the full amount to the customer through Cashfree. If the order wasn't delivered yet,
-  refunding also cancels it. A refund can be safely retried; it never refunds twice.
+  refunding also cancels it. A refund can be safely retried; it never refunds twice. The customer gets a WhatsApp
+  message: "Your order *NF-XXXXXX* has been refunded. ₹X will reach your original payment method within 5–7
+  working days."
 - **Needs refund:** paid orders that were cancelled, or payments that arrived after the link had expired.
   These need a refund decision (shown as a list in the dashboard).
 
@@ -212,5 +214,5 @@ Unsigned or invalid requests are rejected. Duplicate deliveries from Meta or Cas
 
 Subscription refunds from the dashboard, pausing or changing a subscription from WhatsApp (customers pause
 from their UPI app or ask the business),
-several staff logins per client, cash on delivery, a message to customers when a refund is issued, and automatic refunds for late
+several staff logins per client, cash on delivery, and automatic refunds for late
 payments.

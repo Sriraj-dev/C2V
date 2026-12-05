@@ -267,7 +267,32 @@ describe('refundOrder', () => {
     expect(refundIdFor(o.id)).toMatch(/^[A-Za-z0-9_-]{3,40}$/);
     expect((await db.select().from(payments))[0]!.status).toBe('refunded');
     expect((await reload(o.id)).status).toBe('cancelled');
+  });
+
+  it('tells the customer with the order_refunded template (backlog #33)', async () => {
+    const o = await seedOrder('confirmed');
+    await refundOrder(deps, tenant, o.id);
+    expect(wa.sent).toHaveLength(1);
+    const m = wa.sent[0]!.message as any;
+    expect(m.template.name).toBe('order_refunded');
+    expect(m.template.language.code).toBe('en');
+    expect(m.template.components[0].parameters.map((p: any) => p.text)).toEqual([o.orderCode, '600']);
+  });
+
+  it('no message when already refunded or when the refund fails', async () => {
+    const done = await seedOrder('cancelled', { payment: 'refunded' });
+    await refundOrder(deps, tenant, done.id);
+    const o = await seedOrder('confirmed');
+    pay.failNext = new Error('cashfree down');
+    await expect(refundOrder(deps, tenant, o.id)).rejects.toThrow();
     expect(wa.sent).toHaveLength(0);
+  });
+
+  it('a failed message does not undo the refund', async () => {
+    const o = await seedOrder('confirmed');
+    wa.failNext = new Error('whatsapp down');
+    expect(await refundOrder(deps, tenant, o.id)).toBe('refunded');
+    expect((await db.select().from(payments))[0]!.status).toBe('refunded');
   });
 
   it.each(['delivered', 'expired', 'cancelled'] as const)('refund keeps a %s order status', async (status) => {
