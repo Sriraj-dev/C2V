@@ -36,11 +36,11 @@ export const nutrifarmCopy: TenantCopy = {
       { command: 'MyOrders', description: 'Track your orders and subscriptions', action: 'my_orders' },
       { command: 'Help', description: 'Talk to the farm', action: 'help' },
     ],
-    // No emojis: Meta stores them in icebreakers as a broken character (checked 2026-12-05).
+    // No emojis: Meta stores them in icebreakers as a broken character (shows as "?"; checked 2026-12-05).
+    // No "Track my order": icebreakers only show to first-time chatters, who have no orders yet.
     iceBreakers: [
       { text: 'Order fresh eggs', action: 'order' },
       { text: 'Start a subscription', action: 'subscribe' },
-      { text: 'Track my order', action: 'my_orders' },
       { text: 'Talk to the farm', action: 'help' },
     ],
   }),

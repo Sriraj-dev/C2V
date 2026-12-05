@@ -202,10 +202,7 @@ describe('slash commands and icebreakers', () => {
     expect(JSON.stringify(wa.sent[0]!.message)).toContain("We're happy to help");
   });
 
-  it('icebreaker texts for My Orders and Help (emoji and case do not matter)', async () => {
-    await handleInbound(deps, tenant, text('track my order'));
-    expect((wa.sent[0]!.message as any).text?.body ?? '').toContain('No orders yet');
-    wa.sent.length = 0;
+  it('the Help icebreaker (emoji and case do not matter)', async () => {
     await handleInbound(deps, tenant, text('🙋 Talk to the farm'));
     expect(JSON.stringify(wa.sent[0]!.message)).toContain("We're happy to help");
   });
@@ -215,10 +212,10 @@ describe('slash commands and icebreakers', () => {
     expect(kinds()).toEqual(['image', 'list']);
   });
 
-  it('copy defines 4 commands and 4 icebreakers within WhatsApp limits', () => {
+  it('copy defines 4 commands and 3 icebreakers within WhatsApp limits', () => {
     const c = tenant.copy.conversational();
     expect(c.commands.map((x) => x.command)).toEqual(['Order', 'Subscribe', 'MyOrders', 'Help']);
-    expect(c.iceBreakers).toHaveLength(4);
+    expect(c.iceBreakers).toHaveLength(3);
     for (const x of c.commands) {
       expect(x.command).toMatch(/^[A-Za-z0-9_]{1,32}$/);
       expect(x.description.length).toBeLessThanOrEqual(256);

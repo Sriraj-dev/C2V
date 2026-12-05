@@ -11,7 +11,7 @@ beforeEach(() => vi.stubEnv('CA_TEST_TOKEN', 'tok'));
 afterEach(() => vi.unstubAllEnvs());
 
 describe('conversational components', () => {
-  it('posts the 4 commands and 4 icebreakers to the phone number', async () => {
+  it('posts the 4 commands and 3 icebreakers to the phone number', async () => {
     const f = vi.fn(async (_u: string, _i?: RequestInit) => json({ success: true }));
     await setConversational(env, tenant, f as unknown as typeof fetch);
     const [url, init] = f.mock.calls[0]!;
@@ -25,7 +25,7 @@ describe('conversational components', () => {
       { command_name: 'MyOrders', command_description: 'Track your orders and subscriptions' },
       { command_name: 'Help', command_description: 'Talk to the farm' },
     ]);
-    expect(body.prompts).toEqual(['Order fresh eggs', 'Start a subscription', 'Track my order', 'Talk to the farm']);
+    expect(body.prompts).toEqual(['Order fresh eggs', 'Start a subscription', 'Talk to the farm']);
   });
 
   it('throws with Meta’s message on failure', async () => {
