@@ -40,26 +40,23 @@ describe('buildOrderFlowJson', () => {
     expect(screen('ADDRESS').terminal).toBe(true);
   });
 
-  it('has dropdowns qty_1..8 with visible bound and options 0..10', () => {
-    const dd = screen('PRODUCTS').layout.children.filter((c: any) => c.type === 'Dropdown');
-    expect(dd.map((d: any) => d.name)).toEqual(Array.from({ length: 8 }, (_, i) => `qty_${i + 1}`));
-    dd.forEach((d: any, i: number) => {
-      expect(d.visible).toBe(`\${data.show_${i + 1}}`);
-      expect(d.label).toBe('Quantity');
-      const tb = screen('PRODUCTS').layout.children.find((c: any) => c.type === 'TextBody' && c.text === `\${data.label_${i + 1}}`);
-      expect(tb.visible).toBe(`\${data.show_${i + 1}}`);
-      expect(d['init-value']).toBe('0');
-      expect(d.required).toBe(false);
-      expect(d['data-source']).toHaveLength(11);
-      expect(d['data-source'][10]).toEqual({ id: '10', title: '10' });
-    });
+  it('each product is a one-option tick list with its quantity picker (1..10) right under it (backlog #42)', () => {
+    const kids = screen('PRODUCTS').layout.children;
+    const start = kids.findIndex((c: any) => c.name === 'pick_1');
+    for (let i = 1; i <= 8; i++) {
+      const pick = kids[start + (i - 1) * 2];
+      const qty = kids[start + (i - 1) * 2 + 1];
+      expect(pick).toMatchObject({ type: 'CheckboxGroup', name: `pick_${i}`, label: `\${data.name_${i}}`, required: false, 'media-size': 'large', visible: `\${data.show_${i}}`, 'data-source': `\${data.p_${i}}` });
+      expect(qty).toMatchObject({ type: 'Dropdown', name: `qty_${i}`, label: 'How many packs?', required: false, 'init-value': '1', visible: `\${data.sel_${i}}` });
+      expect(qty['data-source'].map((o: any) => o.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    }
   });
 
   it('complete payload has qty_1..8, name, line1, landmark, pincode', () => {
     const footer = deliveryFooter();
     expect(footer['on-click-action'].name).toBe('complete');
     expect(Object.keys(footer['on-click-action'].payload).sort()).toEqual(
-      [...Array.from({ length: 8 }, (_, i) => `qty_${i + 1}`), 'fulfilment', 'name', 'line1', 'apartment', 'landmark', 'pincode', 'phone'].sort(),
+      [...Array.from({ length: 8 }, (_, i) => [`qty_${i + 1}`, `pick_${i + 1}`]).flat(), 'fulfilment', 'name', 'line1', 'apartment', 'landmark', 'pincode', 'phone'].sort(),
     );
   });
 
@@ -76,6 +73,7 @@ describe('buildOrderFlowJson', () => {
     expect(a.name).toBe('navigate');
     expect(a.next).toEqual({ type: 'screen', name: 'ADDRESS' });
     expect(a.payload.qty_3).toBe('${form.qty_3}');
+    expect(a.payload.pick_3).toBe('${form.pick_3}');
     expect(a.payload.prefill_pincode).toBe('${data.prefill_pincode}');
     const addrKeys = Object.keys(screen('ADDRESS').data);
     for (const k of Object.keys(a.payload)) expect(addrKeys).toContain(k);
@@ -143,16 +141,36 @@ describe('orderFlowData', () => {
 
   it('maps products to slots, hides unused with placeholder label', () => {
     const { data, slotMap } = orderFlowData(three, null);
-    expect(data.label_1).toBe('White Eggs – 6 pack — ₹90');
+    expect(data.name_1).toBe('White Eggs – 6 pack');
+    expect(data.p_1).toEqual([
+      {
+        id: '1',
+        title: '₹90',
+        description: 'Tick to add',
+        'alt-text': 'White Eggs – 6 pack',
+        'on-select-action': { name: 'update_data', payload: { sel_1: true } },
+        'on-unselect-action': { name: 'update_data', payload: { sel_1: false } },
+      },
+    ]);
     for (const i of [1, 2, 3]) expect(data[`show_${i}`]).toBe(true);
+    for (let i = 1; i <= 8; i++) expect(data[`sel_${i}`]).toBe(false);
     for (const i of [4, 5, 6, 7, 8]) {
       expect(data[`show_${i}`]).toBe(false);
-      expect(data[`label_${i}`]).toBe('-');
+      expect(data[`name_${i}`]).toBe('-');
     }
     expect(slotMap['1']).toBe(three[0]!.id);
     expect(Object.keys(slotMap)).toEqual(['1', '2', '3']);
     expect(data.prefill_name).toBe('');
     expect(data.prefill_pincode).toBe('');
+  });
+
+  it('adds a product picture when set, and shortens names past 30 characters (backlog #42)', () => {
+    const long = prod(4, 'Farm fresh free-range brown eggs, 12', 20000);
+    const { data } = orderFlowData([three[0]!, long], null, { images: new Map([[three[0]!.id, 'AAAA']]) });
+    expect((data.p_1 as any)[0].image).toBe('AAAA');
+    expect((data.p_2 as any)[0].image).toBeUndefined();
+    expect(data.name_2).toBe('Farm fresh free-range brown e…');
+    expect((data.name_2 as string).length).toBe(30);
   });
 
   it('ask_phone defaults to false and is set by opts; phone prefills from the saved address', () => {

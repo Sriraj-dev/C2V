@@ -34,6 +34,20 @@ function parseQty(v: unknown): number {
   return Number.isInteger(n) && n >= 0 && n <= MAX_QTY ? n : 0;
 }
 
+/** A CheckboxGroup value: a non-empty array (also tolerates a JSON-encoded array string). */
+function isTicked(v: unknown): boolean {
+  if (Array.isArray(v)) return v.length > 0;
+  if (typeof v === 'string' && v.trim().startsWith('[')) {
+    try {
+      const a: unknown = JSON.parse(v);
+      return Array.isArray(a) && a.length > 0;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
 
 /**
@@ -47,9 +61,13 @@ export function parseOrderSubmission(
 ): OrderSubmission {
   const byId = new Map(products.map((p) => [p.id, p]));
   const qtyByProduct = new Map<string, number>();
+  // Backlog #42: picture forms send a tick per product (pick_<slot>); its hidden quantity picker still says "1", so
+  // only ticked products count. Older forms (no pick_ keys) count every quantity above 0.
+  const hasTicks = Object.keys(response).some((k) => k.startsWith('pick_'));
   for (const [slot, productId] of Object.entries(slotMap)) {
     const product = byId.get(productId);
     if (!product) continue;
+    if (hasTicks && !isTicked(response[`pick_${slot}`])) continue;
     const q = parseQty(response[`qty_${slot}`]);
     if (q > 0) qtyByProduct.set(productId, (qtyByProduct.get(productId) ?? 0) + q);
   }

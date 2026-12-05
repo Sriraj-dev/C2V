@@ -22,6 +22,14 @@ ships them.
    suffix, `PATCH /admin/settings { subscriptionDiscountPercent }`. Help text: "Subscribers pay this much less per
    pack. Shown in the subscribe form and the WhatsApp menu. 0 = no discount." Subscription detail items already
    come back at the discounted price.
+7. **Product pictures (backlog #42).** Contract: admin-api §6 (`Product.hasImage`, `/admin/products/:id/image`).
+   - Products page: per product, a small square thumbnail (from `GET /admin/products/:id/image` when `hasImage`)
+     with **Upload picture** / **Change** / **Remove**, like the order form banner upload (raw file body, 10 MB max,
+     422 `invalid_image` shows its message).
+   - Hint text: "Shown next to the product in the order and subscribe forms. Cropped to a square; a close-up of the
+     product works best."
+   - Banner card in Settings: add "Optional. With product pictures you may not need a banner."
+
 6. **Done 2026-12-05 (e1dd0ac, cfea953).** **Pick up from store (backlog #38).** Contract: admin-api §10a and the OrderView `pickup` / nullable `pincode`.
    - Settings (or its own small page): **Pickup points** list with add / edit / delete (name max 30, description
      max 100, optional Google Maps link). Show `hasPin: false` as the hint in §10a. Max 10 (422

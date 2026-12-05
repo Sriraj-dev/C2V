@@ -1,5 +1,7 @@
+import sharp from 'sharp';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { findActivePincode } from '../../src/catalog/catalog-repo.js';
+import { PRODUCT_IMAGE_MAX_BYTES } from '../../src/catalog/form-image.js';
+import { findActivePincode, getProductImages } from '../../src/catalog/catalog-repo.js';
 import { pincodes, products } from '../../src/db/schema.js';
 import { setupAdminTest, type AdminLogin, type AdminTest } from '../helpers/admin.js';
 
@@ -38,7 +40,7 @@ describe('/admin/products', () => {
     expect(a.status).toBe(201);
     const { product } = (await a.json()) as any;
     expect(product).toMatchObject({ sku: 'TRAY-30', name: 'Tray of 30', pricePaise: 18000, active: true, sortOrder: 1 });
-    expect(Object.keys(product).sort()).toEqual(['active', 'createdAt', 'id', 'name', 'pricePaise', 'sku', 'sortOrder']);
+    expect(Object.keys(product).sort()).toEqual(['active', 'createdAt', 'hasImage', 'id', 'name', 'pricePaise', 'sku', 'sortOrder']);
     const b = (await (await send('POST', '/products', { sku: 'B', name: 'B', pricePaise: 1, sortOrder: 0 })).json()) as any;
     const c = (await (await send('POST', '/products', { sku: 'C', name: 'C', pricePaise: 1 })).json()) as any;
     expect(c.product.sortOrder).toBe(2);
@@ -254,3 +256,50 @@ describe('/admin/areas/search (backlog #24)', () => {
   });
 });
 
+
+describe('/admin/products/:id/image (backlog #42)', () => {
+  const put = (id: string, body: BodyInit, type = 'image/png', headers: Record<string, string> = auth.headers) =>
+    t.app.request(`/admin/products/${id}/image`, { method: 'PUT', headers: { ...headers, 'content-type': type }, body });
+  const photo = () => {
+    const w = 1600, h = 1200, raw = Buffer.alloc(w * h * 3);
+    for (let i = 0; i < raw.length; i++) raw[i] = (i * 7919 + ((i / 3) | 0) % 251) & 0xff;
+    return sharp(raw, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 90 }).toBuffer();
+  };
+
+  it('requires auth', async () => {
+    const [p] = await mk(1);
+    expect((await t.app.request(`/admin/products/${p!.id}/image`)).status).toBe(401);
+    expect((await put(p!.id, new Uint8Array([1]), 'image/png', {})).status).toBe(401);
+  });
+
+  it('upload shrinks to a small square JPEG; list shows hasImage; GET returns it; DELETE clears it', async () => {
+    const [p, q] = await mk(2);
+    const res = await put(p!.id, new Uint8Array(await photo()), 'image/jpeg');
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).product).toMatchObject({ id: p!.id, hasImage: true });
+    const stored = Buffer.from((await getProductImages(t.db, 'test', [p!.id, q!.id])).get(p!.id)!, 'base64');
+    expect(stored.length).toBeLessThanOrEqual(PRODUCT_IMAGE_MAX_BYTES);
+    const meta = await sharp(stored).metadata();
+    expect([meta.format, meta.width === meta.height]).toEqual(['jpeg', true]);
+
+    const list = ((await (await send('GET', '/products')).json()) as any).items;
+    expect(list.map((x: any) => x.hasImage)).toEqual([true, false]);
+    const got = (await (await t.app.request(`/admin/products/${p!.id}/image`, { headers: auth.headers })).json()) as any;
+    expect(got.image).toMatch(/^data:image\/jpeg;base64,/);
+    // Editing the product keeps the picture.
+    expect(((await (await send('PATCH', `/products/${p!.id}`, { name: 'New' })).json()) as any).product.hasImage).toBe(true);
+
+    const del = await t.app.request(`/admin/products/${p!.id}/image`, { method: 'DELETE', headers: auth.headers });
+    expect(((await del.json()) as any).product.hasImage).toBe(false);
+    expect((await getProductImages(t.db, 'test', [p!.id])).size).toBe(0);
+  });
+
+  it('rejects wrong types, non-images, and other tenants\' products', async () => {
+    const [p] = await mk(1);
+    expect((await put(p!.id, 'hi', 'text/plain')).status).toBe(400);
+    expect((await put(p!.id, new Uint8Array([1, 2, 3]))).status).toBe(422);
+    const [o] = await mk(1, 'other');
+    expect((await put(o!.id, new Uint8Array(await photo()), 'image/jpeg')).status).toBe(404);
+    expect(((await (await t.app.request(`/admin/products/${o!.id}/image`, { headers: auth.headers })).json()) as any).image).toBeNull();
+  });
+});

@@ -5,7 +5,8 @@ import { normalizePincode } from '../../domain/pincode.js';
 import { ApiError, parseBody, type AdminEnv } from '../http.js';
 import { createPincode, listPincodes, updatePincode } from './pincodes-repo.js';
 import { searchAreas } from '../../domain/areas/index.js';
-import { createProduct, listProducts, updateProduct } from './products-repo.js';
+import { createProduct, getProductImage, listProducts, setProductImage, updateProduct } from './products-repo.js';
+import { FORM_IMAGE_MAX_UPLOAD_BYTES, FORM_IMAGE_TYPES, FormImageError, shrinkProductImage } from '../../catalog/form-image.js';
 
 const sku = z
   .string()
@@ -89,6 +90,40 @@ export function catalogRoutes(deps: AppDeps): Hono<AdminEnv> {
     return c.json({ product });
   });
 
+  // Backlog #42: one form picture per product. Upload is the raw image bytes (not JSON), like the banner.
+  r.get('/products/:id/image', async (c) => {
+    const b64 = await getProductImage(deps.db, c.get('tenant').id, idParam(c.req.param('id')));
+    return c.json({ image: b64 ? `data:image/jpeg;base64,${b64}` : null });
+  });
+
+  r.put('/products/:id/image', async (c) => {
+    const id = idParam(c.req.param('id'));
+    const type = (c.req.header('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+    if (!(FORM_IMAGE_TYPES as readonly string[]).includes(type)) {
+      throw new ApiError(400, 'validation_error', `Content-Type must be one of ${FORM_IMAGE_TYPES.join(', ')}`);
+    }
+    if (Number(c.req.header('content-length') ?? 0) > FORM_IMAGE_MAX_UPLOAD_BYTES) throw imageTooLarge();
+    const bytes = Buffer.from(await c.req.arrayBuffer());
+    if (bytes.length === 0) throw new ApiError(400, 'validation_error', 'Empty image');
+    if (bytes.length > FORM_IMAGE_MAX_UPLOAD_BYTES) throw imageTooLarge();
+    let small: Buffer;
+    try {
+      small = await shrinkProductImage(bytes);
+    } catch (err) {
+      if (err instanceof FormImageError) throw new ApiError(422, 'invalid_image', err.message);
+      throw err;
+    }
+    const product = await setProductImage(deps.db, c.get('tenant').id, id, small.toString('base64'));
+    if (!product) throw new ApiError(404, 'not_found', 'Not found');
+    return c.json({ product });
+  });
+
+  r.delete('/products/:id/image', async (c) => {
+    const product = await setProductImage(deps.db, c.get('tenant').id, idParam(c.req.param('id')), null);
+    if (!product) throw new ApiError(404, 'not_found', 'Not found');
+    return c.json({ product });
+  });
+
   r.get('/pincodes', async (c) => c.json({ items: await listPincodes(deps.db, c.get('tenant').id) }));
 
   // Backlog #24: search the bundled area list (name, other locality names or pincode digits).
@@ -116,3 +151,5 @@ export function catalogRoutes(deps: AppDeps): Hono<AdminEnv> {
 
   return r;
 }
+
+const imageTooLarge = () => new ApiError(422, 'invalid_image', `Image is larger than ${FORM_IMAGE_MAX_UPLOAD_BYTES / 1024 / 1024} MB`);

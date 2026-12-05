@@ -1,7 +1,7 @@
 import { and, asc, count, eq, gt, gte, lt, lte, ne, sql } from 'drizzle-orm';
 import { MAX_PRODUCT_SLOTS } from '../../channels/whatsapp/flows.js';
 import type { Db } from '../../db/client.js';
-import { products, tenants, type ProductRow } from '../../db/schema.js';
+import { productImages, products, tenants, type ProductRow } from '../../db/schema.js';
 import { ApiError } from '../http.js';
 
 export interface ProductView {
@@ -11,6 +11,8 @@ export interface ProductView {
   pricePaise: number;
   active: boolean;
   sortOrder: number;
+  /** Backlog #42: a form picture is set (the image itself comes from GET /admin/products/:id/image). */
+  hasImage: boolean;
   createdAt: string;
 }
 
@@ -24,7 +26,7 @@ export interface ProductInput {
 
 export type ProductPatch = Partial<ProductInput>;
 
-function toView(r: ProductRow): ProductView {
+function toView(r: ProductRow, hasImage = false): ProductView {
   return {
     id: r.id,
     sku: r.sku,
@@ -32,6 +34,7 @@ function toView(r: ProductRow): ProductView {
     pricePaise: r.pricePaise,
     active: r.active,
     sortOrder: r.sortOrder,
+    hasImage,
     createdAt: r.createdAt.toISOString(),
   };
 }
@@ -41,11 +44,12 @@ const tooMany = () =>
 
 export async function listProducts(db: Db, tenantId: string): Promise<ProductView[]> {
   const rows = await db
-    .select()
+    .select({ p: products, img: productImages.productId })
     .from(products)
+    .leftJoin(productImages, eq(productImages.productId, products.id))
     .where(eq(products.tenantId, tenantId))
     .orderBy(asc(products.sortOrder), asc(products.createdAt), asc(products.id));
-  return rows.map(toView);
+  return rows.map((r) => toView(r.p, r.img !== null));
 }
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -141,6 +145,34 @@ export async function updateProduct(
       .set(patch)
       .where(and(eq(products.tenantId, tenantId), eq(products.id, id)))
       .returning();
-    return toView(row!);
+    return toView(row!, await hasImage(tx, id));
   });
+}
+
+async function hasImage(tx: Tx | Db, productId: string): Promise<boolean> {
+  const [r] = await tx.select({ id: productImages.productId }).from(productImages).where(eq(productImages.productId, productId)).limit(1);
+  return Boolean(r);
+}
+
+/** Backlog #42: the product's form picture as base64 JPEG; null when none is set or the product isn't this tenant's. */
+export async function getProductImage(db: Db, tenantId: string, productId: string): Promise<string | null> {
+  const [r] = await db
+    .select({ b64: productImages.imageB64 })
+    .from(productImages)
+    .where(and(eq(productImages.tenantId, tenantId), eq(productImages.productId, productId)))
+    .limit(1);
+  return r?.b64 ?? null;
+}
+
+/** Sets (base64 JPEG) or clears (null) the product's form picture. Null when the product isn't this tenant's. */
+export async function setProductImage(db: Db, tenantId: string, productId: string, b64: string | null): Promise<ProductView | null> {
+  const [p] = await db.select().from(products).where(and(eq(products.tenantId, tenantId), eq(products.id, productId))).limit(1);
+  if (!p) return null;
+  if (b64 === null) await db.delete(productImages).where(eq(productImages.productId, productId));
+  else
+    await db
+      .insert(productImages)
+      .values({ productId, tenantId, imageB64: b64 })
+      .onConflictDoUpdate({ target: productImages.productId, set: { imageB64: b64, updatedAt: new Date() } });
+  return toView(p, b64 !== null);
 }

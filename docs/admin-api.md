@@ -114,7 +114,9 @@ interface SubscriptionView {
 interface Product {
   id: string; sku: string;           // sku is stored upper-case
   name: string; pricePaise: number;
-  active: boolean; sortOrder: number; createdAt: string;
+  active: boolean; sortOrder: number;
+  hasImage: boolean;                 // backlog #42: a form picture is set (fetch it with GET /admin/products/:id/image)
+  createdAt: string;
 }
 
 interface Pincode {
@@ -252,6 +254,13 @@ At most **8 active** products. A 9th returns 409 `too_many_active_products`.
 | `GET /admin/products` | | `200 { items: Product[] }` (sorted by sortOrder, then creation) |
 | `POST /admin/products` | `{ sku, name, pricePaise, sortOrder?, active? }` | `201 { product }` · 409 `conflict` (SKU exists) · 409 `too_many_active_products` |
 | `PATCH /admin/products/:id` | any of `{ sku, name, pricePaise, sortOrder, active }` | `200 { product }` · 404 · 409 `conflict` · 409 `too_many_active_products` |
+| `GET /admin/products/:id/image` | | `200 { image: string \| null }`: a `data:image/jpeg;base64,…` URL for the preview, or `null` (also for another vendor's product) |
+| `PUT /admin/products/:id/image` | the raw image file (not JSON), `Content-Type: image/jpeg`, `image/png` or `image/webp`, up to 10 MB | `200 { product }` (with `hasImage: true`) · 400 `validation_error` (other content type, empty body) · 404 · 422 `invalid_image` |
+| `DELETE /admin/products/:id/image` | | `200 { product }` (with `hasImage: false`) · 404 |
+
+Backlog #42: each product's picture shows next to it in the order and subscribe forms. The server crops it to a
+centred square and shrinks it to at most 8 KB (WhatsApp drops big form messages), so a clear close-up of the
+product works best. Products without a picture show just the name and price. The order form banner stays optional.
 
 Limits: `sku` 1-40 characters from `A-Z a-z 0-9 _ -` (stored upper-case, unique per tenant), `name` 1-60 characters
 (trimmed), `pricePaise` integer 1-10,000,000, `sortOrder` integer within +-1,000,000 (default on create: last, i.e.

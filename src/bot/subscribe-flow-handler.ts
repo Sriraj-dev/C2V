@@ -2,7 +2,7 @@ import { ctaUrlMsg, flowMsg, framed, textMsg } from '../channels/whatsapp/builde
 import { decodeSubscribeFlowToken, encodeSubscribeFlowToken, orderFlowData } from '../channels/whatsapp/flows.js';
 import type { InboundMessage } from '../channels/whatsapp/parse.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
-import { findActivePincode, listActiveProducts, listServedAreas } from '../catalog/catalog-repo.js';
+import { findActivePincode, getProductImages, listActiveProducts, listServedAreas } from '../catalog/catalog-repo.js';
 import { saveDefaultAddress, saveEmail, type Customer } from '../customers/customer-repo.js';
 import type { AppDeps } from '../deps.js';
 import { frequencyLabel, type Frequency } from '../domain/delivery-date.js';
@@ -34,12 +34,13 @@ export async function sendSubscribeFlow(deps: AppDeps, tenant: TenantConfig, cus
     return sendMenu(deps, tenant, customer);
   }
   const banner = await getOrderFormImage(deps.db, tenant.id);
+  const images = await getProductImages(deps.db, tenant.id, products.map((p) => p.id));
   let flowData: ReturnType<typeof orderFlowData>;
   try {
     const saved = customer.defaultAddress ?? null;
     const prefill = saved ?? (customer.profileName ? { name: customer.profileName, line1: '', pincode: '' } : null);
     const { subscriptionDiscountPercent } = await getTenantSettings(deps.db, tenant.id);
-    flowData = orderFlowData(products, prefill, { askPhone: !customer.waId, banner, subscriptionDiscount: subscriptionDiscountPercent });
+    flowData = orderFlowData(products, prefill, { askPhone: !customer.waId, banner, images, subscriptionDiscount: subscriptionDiscountPercent });
   } catch (err) {
     deps.log.error({ tenantId: tenant.id, count: products.length, err: errInfo(err) }, 'cannot build subscribe flow data; sending menu instead');
     return sendMenu(deps, tenant, customer);

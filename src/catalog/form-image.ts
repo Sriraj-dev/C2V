@@ -41,3 +41,35 @@ export async function shrinkFormImage(input: Buffer): Promise<Buffer> {
   }
   throw new FormImageError('Image could not be made small enough; try a simpler picture');
 }
+
+/**
+ * Backlog #42: product pictures. Up to 8 go in one form message next to the banner, and WhatsApp drops large
+ * messages (a ~225 KB demo never arrived, 2026-12-05), so each is a small square JPEG of at most 8 KB. The form
+ * shows them as thumbnails, so 300 px is plenty.
+ */
+export const PRODUCT_IMAGE_MAX_BYTES = 8_000;
+const PRODUCT_SIDES = [300, 240, 200, 160];
+const PRODUCT_QUALITIES = [80, 70, 60, 50, 40, 30];
+
+/** Any JPEG/PNG/WebP → upright square JPEG (centre crop, no metadata) of at most PRODUCT_IMAGE_MAX_BYTES. */
+export async function shrinkProductImage(input: Buffer): Promise<Buffer> {
+  let meta: Metadata;
+  try {
+    meta = await sharp(input).metadata();
+  } catch {
+    throw new FormImageError('Not a readable image');
+  }
+  if (!meta.format || !['jpeg', 'png', 'webp'].includes(meta.format)) throw new FormImageError('Use a JPEG, PNG or WebP image');
+  for (const side of PRODUCT_SIDES) {
+    for (const quality of PRODUCT_QUALITIES) {
+      const out = await sharp(input)
+        .rotate()
+        .resize({ width: side, height: side, fit: 'cover' })
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality, mozjpeg: true })
+        .toBuffer();
+      if (out.length <= PRODUCT_IMAGE_MAX_BYTES) return out;
+    }
+  }
+  throw new FormImageError('Image could not be made small enough; try a simpler picture');
+}

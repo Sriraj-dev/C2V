@@ -122,6 +122,19 @@ export const products = pgTable(
   (t) => [unique('products_tenant_sku_uq').on(t.tenantId, t.sku)],
 ).enableRLS();
 
+/**
+ * Backlog #42: one picture per product, shown next to it in the order/subscribe forms. Kept out of `products` so
+ * the many product reads never load it. A small square JPEG as base64, already shrunk to fit WhatsApp.
+ */
+export const productImages = pgTable('product_images', {
+  productId: uuid('product_id')
+    .primaryKey()
+    .references(() => products.id, { onDelete: 'cascade' }),
+  tenantId: tenantId(),
+  imageB64: text('image_b64').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();
+
 export const pincodes = pgTable(
   'pincodes',
   {

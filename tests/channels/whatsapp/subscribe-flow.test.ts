@@ -58,8 +58,10 @@ describe('buildSubscribeFlowJson', () => {
     expect(footer(details)['on-click-action'].payload.apartment).toBe('${form.apartment}');
   });
 
-  it('product labels render markdown so a discount can strike the old price (backlog #41)', () => {
-    expect(child(products, (c) => c.text === '${data.label_1}')).toMatchObject({ type: 'TextBody', markdown: true });
+  it('uses the same picture tick lists as the order form, and carries the ticks to the end (backlog #42)', () => {
+    expect(child(products, (c) => c.name === 'pick_1')).toMatchObject({ type: 'CheckboxGroup', 'data-source': '${data.p_1}' });
+    expect(json.screens.find((s: any) => s.id === 'FREQUENCY').data.pick_1.type).toBe('array');
+    expect(footer(details)['on-click-action'].payload.pick_1).toBe('${data.pick_1}');
   });
 
   it('every ${data.x} reference on a screen is declared in that screen data', () => {

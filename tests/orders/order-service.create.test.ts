@@ -33,6 +33,18 @@ describe('parseOrderSubmission', () => {
     // Backlog #40: apartment + area is required (an old form without the field counts as missing).
     expect(parseOrderSubmission({ qty_1: '1', name: 'A', line1: 'x', pincode: '560034' }, { '1': p.id }, [p])).toEqual({ error: 'invalid_address' });
   });
+  it('picture forms: only ticked products count; an unticked one\'s hidden "1" is ignored (backlog #42)', async () => {
+    const p = await seedProduct(db, 'test');
+    const q = await seedProduct(db, 'test');
+    const addr = { name: 'A', line1: 'L', apartment: 'Ap', pincode: '560034' };
+    const r = parseOrderSubmission({ qty_1: '3', pick_1: ['1'], qty_2: '1', pick_2: [], ...addr }, { '1': p.id, '2': q.id }, [p, q]);
+    expect('lines' in r && r.lines.map((l) => [l.product.id, l.quantity])).toEqual([[p.id, 3]]);
+    // Nothing ticked → no items, even though every picker says 1.
+    expect(parseOrderSubmission({ qty_1: '1', pick_1: [], qty_2: '1', pick_2: [], ...addr }, { '1': p.id, '2': q.id }, [p, q])).toEqual({ error: 'no_items' });
+    // A tick sent as a JSON string still counts; a missing tick (key absent) does not.
+    const s2 = parseOrderSubmission({ qty_1: '2', pick_1: '["1"]', qty_2: '4', ...addr }, { '1': p.id, '2': q.id }, [p, q]);
+    expect('lines' in s2 && s2.lines.map((l) => [l.product.id, l.quantity])).toEqual([[p.id, 2]]);
+  });
 });
 
 describe('createOrder', () => {

@@ -21,7 +21,34 @@ const PREFILL_EXAMPLES: Record<(typeof PREFILL_KEYS)[number], string> = {
 /** 1x1 transparent PNG: the Image src when no banner is set (the Image is then hidden). */
 export const NO_BANNER_IMAGE =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-const QTY_OPTIONS = Array.from({ length: 11 }, (_, i) => ({ id: String(i), title: String(i) }));
+/** Backlog #42: the picker only shows once a product is ticked, so it starts at 1 (no 0). */
+const QTY_OPTIONS = Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), title: String(i + 1) }));
+/** Meta caps a CheckboxGroup label (the product name heading) at 30 characters. */
+const PRODUCT_LABEL_MAX = 30;
+const PICK_KEYS = slots.map((i) => `sel_${i}`);
+const pickAction = {
+  type: 'object',
+  properties: {
+    name: { const: 'update_data' },
+    payload: { type: 'object', properties: Object.fromEntries(PICK_KEYS.map((k) => [k, { type: 'boolean' }])) },
+  },
+};
+/** One product as a one-option tick list: price as the title, its picture, and a flag that shows its quantity picker. */
+const productOptionSchema = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: {
+      id: { type: 'string' },
+      title: { type: 'string' },
+      description: { type: 'string' },
+      image: { type: 'string' },
+      'alt-text': { type: 'string' },
+      'on-select-action': pickAction,
+      'on-unselect-action': pickAction,
+    },
+  },
+};
 
 export const SUBSCRIPTION_FREQUENCIES = [
   { id: 'weekly', title: 'Every week' },
@@ -50,7 +77,13 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
   const emailData = sub ? { prefill_email: { type: 'string', __example__: 'name@example.com' } } : {};
   // BSUID-only customers have no phone on file; the Flow asks them for one (Cashfree links need it).
   const askPhoneData = { ask_phone: { type: 'boolean', __example__: false } };
-  const qtyData = Object.fromEntries(slots.map((i) => [`qty_${i}`, { type: 'string', __example__: '0' }]));
+  const qtyData = Object.fromEntries(
+    slots.flatMap((i) => [
+      [`qty_${i}`, { type: 'string', __example__: '1' }],
+      // Backlog #42: the tick (["<slot>"] when ticked); a hidden quantity picker still submits its "1".
+      [`pick_${i}`, { type: 'array', items: { type: 'string' }, __example__: ['1'] }],
+    ]),
+  );
   // Backlog #38: pick up from store, one-time orders only. Points arrive in the message data like the products.
   const pickupData = sub
     ? {}
@@ -71,8 +104,10 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
     data: {
       ...Object.fromEntries(
         slots.flatMap((i) => [
-          [`label_${i}`, { type: 'string', __example__: 'White Eggs – 6 pack — ₹90' }],
+          [`name_${i}`, { type: 'string', __example__: 'White Eggs - 6 pack' }],
+          [`p_${i}`, { ...productOptionSchema, __example__: [{ id: String(i), title: '₹90', description: 'Tick to add', 'alt-text': 'White Eggs' }] }],
           [`show_${i}`, { type: 'boolean', __example__: true }],
+          [`sel_${i}`, { type: 'boolean', __example__: false }],
         ]),
       ),
       ...prefillData,
@@ -87,19 +122,27 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
       type: 'SingleColumnLayout',
       children: [
         { type: 'Image', src: '${data.banner}', height: 160, 'scale-type': 'cover', 'alt-text': 'Our eggs', visible: '${data.show_banner}' },
-        { type: 'TextBody', text: sub ? 'Pick how many packs you want in each delivery.' : 'Pick how many packs of each you want.' },
-        // Meta caps the Dropdown label at 20 characters, so the full product label ("name — price")
-        // is shown in a TextBody and the Dropdown gets a short static label.
+        { type: 'TextBody', text: sub ? 'Tick what you want in each delivery, then pick how many.' : 'Tick what you want, then pick how many.' },
+        // Backlog #42: each product is its own one-option tick list (WhatsApp can't put anything inside a list), so its
+        // quantity picker can sit right under it. Ticking sets sel_<i>, which shows the picker. Validated as a draft
+        // 2026-12-06. Meta adds "(optional)" to both; the vendor accepted that.
         ...slots.flatMap((i) => [
-          // markdown: a subscription discount strikes the list price (backlog #41).
-          { type: 'TextBody', text: `\${data.label_${i}}`, markdown: true, visible: `\${data.show_${i}}` },
+          {
+            type: 'CheckboxGroup',
+            name: `pick_${i}`,
+            label: `\${data.name_${i}}`,
+            required: false,
+            'media-size': 'large',
+            visible: `\${data.show_${i}}`,
+            'data-source': `\${data.p_${i}}`,
+          },
           {
             type: 'Dropdown',
             name: `qty_${i}`,
-            label: 'Quantity',
+            label: 'How many packs?',
             required: false,
-            'init-value': '0',
-            visible: `\${data.show_${i}}`,
+            'init-value': '1',
+            visible: `\${data.sel_${i}}`,
             'data-source': QTY_OPTIONS,
           },
         ]),
@@ -110,7 +153,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
             name: 'navigate',
             next: { type: 'screen', name: sub ? 'FREQUENCY' : 'ADDRESS' },
             payload: {
-              ...Object.fromEntries(slots.map((i) => [`qty_${i}`, `\${form.qty_${i}}`])),
+              ...Object.fromEntries(slots.flatMap((i) => [[`qty_${i}`, `\${form.qty_${i}}`], [`pick_${i}`, `\${form.pick_${i}}`]])),
               ...Object.fromEntries(PREFILL_KEYS.map((k) => [`prefill_${k}`, `\${data.prefill_${k}}`])),
               ...(sub ? { prefill_email: '${data.prefill_email}' } : {}),
               ask_phone: '${data.ask_phone}',
@@ -146,7 +189,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
             name: 'navigate',
             next: { type: 'screen', name: 'DETAILS' },
             payload: {
-              ...Object.fromEntries(slots.map((i) => [`qty_${i}`, `\${data.qty_${i}}`])),
+              ...qtyPayload(),
               ...Object.fromEntries(PREFILL_KEYS.map((k) => [`prefill_${k}`, `\${data.prefill_${k}}`])),
               prefill_email: '${data.prefill_email}',
               ask_phone: '${data.ask_phone}',
@@ -209,7 +252,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
   }
   // Hidden slots may submit "0", "" or nothing: the submit handler must use only slotMap keys and treat a missing/empty qty as 0.
   function qtyPayload() {
-    return Object.fromEntries(slots.map((i) => [`qty_${i}`, `\${data.qty_${i}}`]));
+    return Object.fromEntries(slots.flatMap((i) => [[`qty_${i}`, `\${data.qty_${i}}`], [`pick_${i}`, `\${data.pick_${i}}`]]));
   }
   function addressPayload() {
     return { line1: '${form.line1}', apartment: '${form.apartment}', landmark: '${form.landmark}', pincode: '${form.pincode}' };
@@ -280,6 +323,8 @@ export function orderFlowData(
   opts: {
     askPhone?: boolean;
     banner?: string | null;
+    /** Backlog #42: form pictures (base64 JPEG) by product id; products without one show no picture. */
+    images?: Map<string, string>;
     subscriptionDiscount?: number;
     /** Backlog #38 (order Flow only): the vendor's pickup points; none hides the tick box. */
     pickupPoints?: { id: string; name: string; description: string; mapsUrl: string | null }[];
@@ -294,15 +339,29 @@ export function orderFlowData(
     if (p) {
       const d = opts.subscriptionDiscount ?? 0;
       const unit = subscriptionUnitPaise(p.pricePaise, d);
-      // Flow markdown (not WhatsApp chat style): ~~struck~~ list price, **bold** subscription price.
-      data[`label_${i}`] = unit < p.pricePaise ? `${p.name} — ~~${formatPaise(p.pricePaise)}~~ **${formatPaise(unit)}**` : `${p.name} — ${formatPaise(p.pricePaise)}`;
+      const image = opts.images?.get(p.id);
+      data[`name_${i}`] = p.name.length > PRODUCT_LABEL_MAX ? `${p.name.slice(0, PRODUCT_LABEL_MAX - 1)}…` : p.name;
+      // Option text has no markdown, so a subscription discount (backlog #41) shows the list price in words.
+      data[`p_${i}`] = [
+        {
+          id: String(i),
+          title: formatPaise(unit),
+          description: unit < p.pricePaise ? `Was ${formatPaise(p.pricePaise)}, ${d}% off` : 'Tick to add',
+          ...(image ? { image } : {}),
+          'alt-text': p.name,
+          'on-select-action': { name: 'update_data', payload: { [`sel_${i}`]: true } },
+          'on-unselect-action': { name: 'update_data', payload: { [`sel_${i}`]: false } },
+        },
+      ];
       data[`show_${i}`] = true;
       slotMap[String(i)] = p.id;
     } else {
-      // Dropdown label is required, so hidden slots carry a placeholder.
-      data[`label_${i}`] = '-';
+      // Hidden slots still need a valid label and option.
+      data[`name_${i}`] = '-';
+      data[`p_${i}`] = [{ id: String(i), title: '-' }];
       data[`show_${i}`] = false;
     }
+    data[`sel_${i}`] = false;
   }
   data.prefill_name = prefill?.name ?? '';
   data.prefill_line1 = prefill?.line1 ?? '';

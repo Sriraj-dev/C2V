@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { FORM_IMAGE_MAX_BYTES, FormImageError, shrinkFormImage } from '../../src/catalog/form-image.js';
+import { FORM_IMAGE_MAX_BYTES, FormImageError, PRODUCT_IMAGE_MAX_BYTES, shrinkFormImage, shrinkProductImage } from '../../src/catalog/form-image.js';
 
 describe('shrinkFormImage (backlog #29)', () => {
   it('turns a transparent PNG into a JPEG on white, at most 1000 px wide', async () => {
@@ -23,5 +23,29 @@ describe('shrinkFormImage (backlog #29)', () => {
     await expect(shrinkFormImage(Buffer.from('hello'))).rejects.toBeInstanceOf(FormImageError);
     const gif = await sharp({ create: { width: 10, height: 10, channels: 3, background: '#fff' } }).gif().toBuffer();
     await expect(shrinkFormImage(gif)).rejects.toThrow(/JPEG, PNG or WebP/);
+  });
+});
+
+describe('shrinkProductImage (backlog #42)', () => {
+  it('turns a big noisy photo into a square JPEG of at most 8 KB', async () => {
+    const w = 2000, h = 1500, raw = Buffer.alloc(w * h * 3);
+    for (let i = 0; i < raw.length; i++) raw[i] = (i * 7919) % 251;
+    const photo = await sharp(raw, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
+    const out = await shrinkProductImage(photo);
+    const meta = await sharp(out).metadata();
+    expect(meta.format).toBe('jpeg');
+    expect(meta.width).toBe(meta.height);
+    expect(meta.width).toBeLessThanOrEqual(300);
+    expect(out.length).toBeLessThanOrEqual(PRODUCT_IMAGE_MAX_BYTES);
+  });
+
+  it('keeps a simple picture at 300 x 300', async () => {
+    const pic = await sharp({ create: { width: 800, height: 600, channels: 3, background: '#e8dcc4' } }).png().toBuffer();
+    const meta = await sharp(await shrinkProductImage(pic)).metadata();
+    expect([meta.width, meta.height]).toEqual([300, 300]);
+  });
+
+  it('rejects non-images', async () => {
+    await expect(shrinkProductImage(Buffer.from('hello'))).rejects.toBeInstanceOf(FormImageError);
   });
 });

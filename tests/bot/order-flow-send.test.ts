@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { sendOrderFlow } from '../../src/bot/order-flow-handler.js';
 import { decodeOrderFlowToken, NO_BANNER_IMAGE } from '../../src/channels/whatsapp/flows.js';
 import type { Db } from '../../src/db/client.js';
-import { pincodes } from '../../src/db/schema.js';
+import { pincodes, productImages } from '../../src/db/schema.js';
 import type { AppDeps } from '../../src/deps.js';
 import { FakeWhatsAppSender, testDeps } from '../helpers/fakes.js';
 import { setOrderFormImage } from '../../src/tenants/settings-repo.js';
@@ -39,7 +39,8 @@ describe('sendOrderFlow', () => {
     expect(decodeOrderFlowToken(params.flow_token)?.slotMap['1']).toBe(p1.id);
     const { screen, data } = params.flow_action_payload;
     expect(screen).toBe('PRODUCTS');
-    expect(data.label_1).toBe('White Eggs – 6 pack — ₹90');
+    expect(data.name_1).toBe('White Eggs – 6 pack');
+    expect(data.p_1[0].image).toBeUndefined();
     expect(data.show_2).toBe(true);
     expect(data.show_3).toBe(false);
     expect(data.prefill_name).toBe('Asha');
@@ -71,6 +72,16 @@ describe('sendOrderFlow', () => {
     expect(data(0).show_banner).toBe(false);
     expect(data(0).banner).toBe(NO_BANNER_IMAGE);
     expect(data(1)).toMatchObject({ show_banner: true, banner: 'QkFOTkVS' });
+  });
+
+  it('sends each product\'s picture when set (backlog #42)', async () => {
+    const p1 = await seedProduct(db, 'test', { sortOrder: 1 });
+    await seedProduct(db, 'test', { sortOrder: 2 });
+    await db.insert(productImages).values({ productId: p1.id, tenantId: 'test', imageB64: 'PIC1' });
+    await sendOrderFlow(deps, testTenant(), await seedCustomer(db, 'test', { waId: '919811112222' }));
+    const data = (wa.sent[0]!.message as any).interactive.action.parameters.flow_action_payload.data;
+    expect(data.p_1[0].image).toBe('PIC1');
+    expect(data.p_2[0].image).toBeUndefined();
   });
 
   it('sends a draft order flow in draft mode, a published one without mode', async () => {
