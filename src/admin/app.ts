@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { pickupPointRoutes } from './pickup/routes.js';
 import type { AppDeps } from '../deps.js';
 import { loginRoutes, sessionAuthRoutes } from './auth/routes.js';
 import { orderRoutes } from './orders/routes.js';
@@ -27,6 +28,7 @@ export function adminRoutes(deps: AppDeps): Hono<AdminEnv> {
   app.route('/', partnerAdminRoutes(deps));
   app.route('/', chatRoutes(deps));
   app.route('/', subscriptionRoutes(deps));
+  app.route('/', pickupPointRoutes(deps));
   // Keep last: unknown paths (after requireVendor, so unauthenticated callers still get 401).
   app.all('*', () => {
     throw new ApiError(404, 'not_found', 'Not found');

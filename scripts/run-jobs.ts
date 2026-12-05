@@ -24,7 +24,7 @@ const log = pino({ level: env.LOG_LEVEL });
 registerTenants([nutrifarm]);
 const { db, close } = createDbHandle(env.DATABASE_URL, log);
 try {
-  const deps = { env, now: () => now, log, db, whatsapp: new GraphWhatsAppSender(env), payments: new CashfreeProvider(env) };
+  const deps = { env, now: () => now, log, db, whatsapp: new GraphWhatsAppSender(env), payments: new CashfreeProvider(env), fetch };
   for (const tenant of allTenants()) console.log(tenant.id, await raiseDueCharges(deps, tenant));
 } finally {
   await close();

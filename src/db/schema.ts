@@ -3,6 +3,7 @@ import {
   boolean,
   char,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -17,7 +18,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 /** `phone` (10-digit Indian mobile) is only stored for customers without a WhatsApp phone (BSUID-only). */
-/** `apartment`: optional apartment / building name from the form (backlog #40). */
+/** Backlog #40: `line1` = flat / house no., `apartment` = apartment + area (required on new orders; older ones have neither split). */
 export type Address = { name: string; line1: string; apartment?: string; landmark?: string; pincode: string; phone?: string };
 /** `pincode`: the delivery pincode the pin was shared for (backlog #23); absent on pins saved before 2026-12-04. */
 export type GeoLocation = { lat: number; lng: number; pincode?: string };
@@ -134,6 +135,23 @@ export const pincodes = pgTable(
     createdAt: createdAt(),
   },
   (t) => [unique('pincodes_tenant_pincode_uq').on(t.tenantId, t.pincode)],
+).enableRLS();
+
+/** Backlog #38: places a customer can collect a one-time order from (e.g. an event stall). Orders keep a snapshot. */
+export const pickupPoints = pgTable(
+  'pickup_points',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    name: text('name').notNull(),
+    description: text('description').notNull(),
+    mapsUrl: text('maps_url'),
+    /** From the maps link, for the WhatsApp location pin; null when the link has none (or there's no link). */
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('pickup_points_tenant_idx').on(t.tenantId)],
 ).enableRLS();
 
 export const deliveryPartners = pgTable('delivery_partners', {
@@ -339,6 +357,7 @@ export const messages = pgTable(
 export type TenantRow = typeof tenants.$inferSelect;
 export type CustomerRow = typeof customers.$inferSelect;
 export type ProductRow = typeof products.$inferSelect;
+export type PickupPointRow = typeof pickupPoints.$inferSelect;
 export type PincodeRow = typeof pincodes.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;
 export type SubscriptionRow = typeof subscriptions.$inferSelect;

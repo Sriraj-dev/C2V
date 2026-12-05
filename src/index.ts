@@ -19,6 +19,7 @@ const app = buildApp({
   db,
   whatsapp: new GraphWhatsAppSender(env),
   payments: new CashfreeProvider(env),
+  fetch,
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {

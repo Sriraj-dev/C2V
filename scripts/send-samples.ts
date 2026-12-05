@@ -192,6 +192,7 @@ const deps: AppDeps = {
   db: createDb(env.DATABASE_URL),
   whatsapp: values.draft ? withDraftMode(sender) : sender,
   payments: new CashfreeProvider(env),
+  fetch,
 };
 
 console.log(`Sending [${names.join(', ')}] to ${to} via ${values.via} number (${tenant.waPhoneNumberId})`);

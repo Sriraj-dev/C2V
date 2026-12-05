@@ -72,6 +72,7 @@ const deps: AppDeps = {
   db: createDb(env.DATABASE_URL),
   whatsapp: new GraphWhatsAppSender(env),
   payments: new CashfreeProvider(env),
+  fetch,
 };
 
 const products = await listActiveProducts(deps.db, tenant.id);

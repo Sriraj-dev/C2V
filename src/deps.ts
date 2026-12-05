@@ -11,4 +11,6 @@ export interface AppDeps {
   db: Db;
   whatsapp: WhatsAppSender;
   payments: PaymentProvider;
+  /** Outgoing HTTP for small lookups (e.g. following a Google Maps short link, backlog #38). */
+  fetch: typeof fetch;
 }

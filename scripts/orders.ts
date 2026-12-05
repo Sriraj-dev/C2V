@@ -46,6 +46,7 @@ try {
     db: createDb(env.DATABASE_URL),
     whatsapp: new GraphWhatsAppSender(env),
     payments: new CashfreeProvider(env),
+    fetch,
   };
   if (isSub) {
     // `action` holds the subscription id here: pnpm orders <tenant> sub <id> cancel

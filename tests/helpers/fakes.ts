@@ -69,6 +69,10 @@ export function testDeps(overrides: Partial<AppDeps> = {}): AppDeps {
     db: undefined as unknown as Db,
     whatsapp: new FakeWhatsAppSender(),
     payments: new FakePaymentProvider(),
+    // No network in tests: a test that needs it sets its own.
+    fetch: (async () => {
+      throw new Error('no network in tests');
+    }) as unknown as typeof fetch,
     ...overrides,
   };
 }

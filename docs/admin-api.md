@@ -435,6 +435,33 @@ Refunding a subscription order is not available yet: `POST /admin/orders/:id/ref
 
 ---
 
+## 10a. Pickup points (backlog #38)
+
+Places a customer can collect a one-time order from (e.g. an event stall). With at least one point, the order form
+shows a "Pick up from store (no delivery fee)" tick box; with none, it is hidden.
+
+```ts
+type PickupPoint = {
+  id: string;
+  name: string;          // 1-30, the form dropdown's title
+  description: string;   // 1-100, shown under the name, e.g. "Stall 12, Jayanagar grounds, Sat–Sun"
+  mapsUrl: string | null; // https Google Maps link; the form shows "Open in Maps" for it
+  hasPin: boolean;       // the bot read coordinates from the link and sends a location pin after payment
+  createdAt: string;
+};
+```
+
+| Method + path | Body | Response |
+|---|---|---|
+| `GET /admin/pickup-points` | — | `200 { items: PickupPoint[] }` (oldest first) |
+| `POST /admin/pickup-points` | `{ name, description, mapsUrl? }` | `201 { pickupPoint }`; `422 too_many_pickup_points` past 10 |
+| `PATCH /admin/pickup-points/:id` | any of `{ name, description, mapsUrl }` (`mapsUrl: null` removes it) | `200 { pickupPoint }` |
+| `DELETE /admin/pickup-points/:id` | — | `204`; past orders keep their own copy of the point |
+
+Short links (`maps.app.goo.gl/…`) are followed to read the coordinates. A link the bot can't read is still saved
+(`hasPin: false`): it still works as the "Open in Maps" link, only the pin is skipped. Show `hasPin: false` as a
+gentle hint ("No map pin: open the place in Google Maps, tap Share, and paste that link").
+
 ## 11. Examples
 
 All values are made up. Responses are shortened only where noted.
