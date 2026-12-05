@@ -30,7 +30,7 @@ describe('/admin/settings', () => {
     const res = await t.app.request('/admin/settings', { headers: auth.headers });
     expect(res.status).toBe(200);
     const { settings } = (await res.json()) as any;
-    expect(Object.keys(settings).sort()).toEqual(['deliveryDaysMax', 'deliveryDaysMin', 'deliveryFeePaise', 'farmClosed', 'hasOrderFormImage', 'minOrderPaise', 'supportPhone', 'welcomeImageUrl']);
+    expect(Object.keys(settings).sort()).toEqual(['deliveryDaysMax', 'deliveryDaysMin', 'deliveryFeePaise', 'farmClosed', 'farmClosedUntil', 'hasOrderFormImage', 'minOrderPaise', 'supportPhone', 'welcomeImageUrl']);
     expect(settings.farmClosed).toBe(false);
     expect(settings).toMatchObject({ deliveryDaysMin: 3, deliveryDaysMax: 4 });
     expect(settings.hasOrderFormImage).toBe(false);
@@ -51,6 +51,22 @@ describe('/admin/settings', () => {
     expect(((await (await patch({ farmClosed: false })).json()) as any).settings.farmClosed).toBe(false);
     expect((await patch({ farmClosed: 'yes' })).status).toBe(400);
     expect((await patch({ farmClosed: null })).status).toBe(400);
+  });
+
+  it('farm closed until a date: inclusive, opens by itself after it, cleared when opened (backlog #37)', async () => {
+    // The admin tests' clock is 2026-01-01.
+    const res = await patch({ farmClosed: true, farmClosedUntil: '2026-01-05' });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).settings).toMatchObject({ farmClosed: true, farmClosedUntil: '2026-01-05' });
+    expect((await patch({ farmClosedUntil: '2025-12-31' })).status).toBe(400); // in the past
+    expect((await patch({ farmClosedUntil: 'soon' })).status).toBe(400);
+    expect(((await (await patch({ farmClosedUntil: null })).json()) as any).settings).toMatchObject({ farmClosed: true, farmClosedUntil: null });
+    expect(((await (await patch({ farmClosed: false })).json()) as any).settings.farmClosedUntil).toBeNull();
+    expect((await patch({ farmClosedUntil: '2026-01-05' })).status).toBe(400); // only while closed
+    // The date has passed: the farm reads as open.
+    await t.db.update((await import('../../src/db/schema.js')).tenants).set({ farmClosed: true, farmClosedUntil: '2025-12-31' });
+    const after = ((await (await t.app.request('/admin/settings', { headers: auth.headers })).json()) as any).settings;
+    expect(after).toMatchObject({ farmClosed: false, farmClosedUntil: null });
   });
 
   it('delivery window: 1-14 whole days, min not above max (backlog #26)', async () => {

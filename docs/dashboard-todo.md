@@ -13,6 +13,11 @@ ships them.
 (Items 2-8 of 2026-12-05 are built on the dashboard's `feat/vendor-dashboard` branch; see Done.)
    Item 1 also includes renaming the filter labels "Delivery date / from / to" to "Deliver by" (backlog #26).
 
+2. **Farm closed until a date (backlog #37).** In the Farm status card, when the switch is on, an optional "Closed
+   until" date picker (today or later; inclusive: the farm opens the next day). `PATCH /admin/settings
+   { farmClosedUntil: 'YYYY-MM-DD' | null }` (also together with `farmClosed: true`). Show "Opens again on <next
+   day>" under the switch. Turning the switch off clears the date. After the date, GET returns farmClosed false.
+
 Not wanted (user, 2026-12-04/05): no new "customer not notified" warnings, and no area names on the partner or
 subscription pages (they already show the customer's typed address). The existing not-notified toast on Delivered
 stays as it is.

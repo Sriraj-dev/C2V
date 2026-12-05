@@ -112,7 +112,7 @@ export async function raiseNextCharge(
     return 'already';
   }
 
-  const settings = await getTenantSettings(deps.db, tenant.id);
+  const settings = await getTenantSettings(deps.db, tenant.id, today);
   const skipTo = nextOrderAfterNoDelivery(r, sub.frequency, today);
   if (settings.farmClosed) {
     // Backlog #28: no order, no charge; the customer is told politely instead of getting the upcoming-charge message.

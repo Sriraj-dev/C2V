@@ -73,6 +73,8 @@ export const tenants = pgTable('tenants', {
   minOrderPaise: integer('min_order_paise').notNull().default(0),
   /** Vendor switch (backlog #28): while true the bot takes no new orders or subscriptions and skips subscription deliveries. */
   farmClosed: boolean('farm_closed').notNull().default(false),
+  /** Backlog #37: closed through this IST date (inclusive), then open again by itself. Null = until switched off. */
+  farmClosedUntil: date('farm_closed_until', { mode: 'string' }),
   /** Backlog #26: customers are told "within min–max days"; deliver-by = order day + max. */
   deliveryDaysMin: smallint('delivery_days_min').notNull().default(3),
   deliveryDaysMax: smallint('delivery_days_max').notNull().default(4),

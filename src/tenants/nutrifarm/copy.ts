@@ -93,7 +93,8 @@ export const nutrifarmCopy: TenantCopy = {
   locationSaved: () => '✅ Thanks! Your location is saved.',
   pendingPaymentNote: () =>
     "💡 *Already paid but it still shows Payment pending?*\nIt can take a few minutes to update. If it doesn't, tap *Help* in the menu.",
-  farmClosed: () => "🙏 *Sorry, our farm is currently closed.*\n\nWe're not taking orders right now. Please try again later.",
+  farmClosed: (reopensOn) =>
+    `🙏 *Sorry, our farm is currently closed.*\n\nWe're not taking orders right now. ${reopensOn ? `We'll be back on *${reopensOn}*.` : 'Please try again later.'}`,
 };
 
 function capitalise(s: string): string {

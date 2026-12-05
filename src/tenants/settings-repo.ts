@@ -9,6 +9,8 @@ export type TenantSettings = {
   minOrderPaise: number;
   /** Backlog #28: no new orders or subscriptions; subscription deliveries are skipped. */
   farmClosed: boolean;
+  /** Backlog #37: closed through this IST date (inclusive); null = until switched off. */
+  farmClosedUntil: string | null;
   /** Backlog #26: delivery window in days, 1-14, min <= max. */
   deliveryDaysMin: number;
   deliveryDaysMax: number;
@@ -19,7 +21,11 @@ export type TenantSettings = {
 /** Fields the vendor edits with PATCH /admin/settings (the banner has its own upload endpoint). */
 export type TenantSettingsPatch = Partial<Omit<TenantSettings, 'hasOrderFormImage'>>;
 
-export async function getTenantSettings(db: Db, tenantId: string): Promise<TenantSettings> {
+/**
+ * Pass `today` (IST, YYYY-MM-DD) wherever the farm-closed state matters: a "closed until" date that has passed
+ * reads as open (farmClosed false, farmClosedUntil null), so the farm opens by itself without a job.
+ */
+export async function getTenantSettings(db: Db, tenantId: string, today?: string): Promise<TenantSettings> {
   // Explicit columns: this runs on most bot messages, so the ~100 KB banner is never loaded here.
   const [row] = await db
     .select({
@@ -28,6 +34,7 @@ export async function getTenantSettings(db: Db, tenantId: string): Promise<Tenan
       deliveryFeePaise: tenants.deliveryFeePaise,
       minOrderPaise: tenants.minOrderPaise,
       farmClosed: tenants.farmClosed,
+      farmClosedUntil: tenants.farmClosedUntil,
       deliveryDaysMin: tenants.deliveryDaysMin,
       deliveryDaysMax: tenants.deliveryDaysMax,
       hasOrderFormImage: sql<boolean>`${tenants.orderFormImage} is not null`,
@@ -36,7 +43,9 @@ export async function getTenantSettings(db: Db, tenantId: string): Promise<Tenan
     .where(eq(tenants.id, tenantId))
     .limit(1);
   if (!row) throw new Error(`Tenant settings not found: ${tenantId}`);
-  return { ...row, hasOrderFormImage: Boolean(row.hasOrderFormImage) };
+  const s = { ...row, hasOrderFormImage: Boolean(row.hasOrderFormImage) };
+  if (today && s.farmClosed && s.farmClosedUntil && s.farmClosedUntil < today) return { ...s, farmClosed: false, farmClosedUntil: null };
+  return s;
 }
 
 /** The order form banner as base64 JPEG, or null when none is set. */
@@ -56,6 +65,7 @@ export async function updateTenantSettings(
   db: Db,
   tenantId: string,
   patch: TenantSettingsPatch,
+  today?: string,
 ): Promise<TenantSettings> {
   const set: Partial<typeof tenants.$inferInsert> = {};
   if (patch.supportPhone !== undefined) set.supportPhone = patch.supportPhone;
@@ -63,11 +73,13 @@ export async function updateTenantSettings(
   if (patch.deliveryFeePaise !== undefined) set.deliveryFeePaise = patch.deliveryFeePaise;
   if (patch.minOrderPaise !== undefined) set.minOrderPaise = patch.minOrderPaise;
   if (patch.farmClosed !== undefined) set.farmClosed = patch.farmClosed;
+  if (patch.farmClosedUntil !== undefined) set.farmClosedUntil = patch.farmClosedUntil;
+  if (patch.farmClosed === false) set.farmClosedUntil = null; // opening clears the date
   if (patch.deliveryDaysMin !== undefined) set.deliveryDaysMin = patch.deliveryDaysMin;
   if (patch.deliveryDaysMax !== undefined) set.deliveryDaysMax = patch.deliveryDaysMax;
   if (Object.keys(set).length > 0) {
     const rows = await db.update(tenants).set({ ...set, updatedAt: new Date() }).where(eq(tenants.id, tenantId)).returning({ id: tenants.id });
     if (rows.length === 0) throw new Error(`Tenant settings not found: ${tenantId}`);
   }
-  return getTenantSettings(db, tenantId);
+  return getTenantSettings(db, tenantId, today);
 }

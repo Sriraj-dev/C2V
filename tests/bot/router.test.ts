@@ -194,6 +194,17 @@ describe('slash commands and icebreakers', () => {
     expect(wa.sent.map((s) => (s.message as any).text?.body)).toEqual([tenant.copy.farmClosed()]);
   });
 
+  it('farm closed until a date says when it reopens, and opens by itself after it (backlog #37)', async () => {
+    const { tenants } = await import('../../src/db/schema.js');
+    await db.update(tenants).set({ farmClosed: true, farmClosedUntil: '2026-01-03' }); // clock: 2026-01-01
+    await handleInbound(deps, tenant, text('/Order'));
+    expect((wa.sent[0]!.message as any).text.body).toBe(tenant.copy.farmClosed('Sun, 4 Jan'));
+    wa.sent.length = 0;
+    await db.update(tenants).set({ farmClosedUntil: '2025-12-31' });
+    await handleInbound(deps, tenant, text('/Order'));
+    expect((wa.sent[0]?.message as any)?.text?.body).not.toBe(tenant.copy.farmClosed());
+  });
+
   it('/myorders sends My Orders, /help sends Help', async () => {
     await handleInbound(deps, tenant, text('/MyOrders'));
     expect((wa.sent[0]!.message as any).text?.body ?? '').toContain('No orders yet');

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppDeps } from '../../deps.js';
+import { istToday } from '../../domain/delivery-date.js';
 import { normalizeIndianPhone } from '../../domain/phone.js';
 import { FORM_IMAGE_MAX_UPLOAD_BYTES, FORM_IMAGE_TYPES, FormImageError, shrinkFormImage } from '../../catalog/form-image.js';
 import { getOrderFormImage, getTenantSettings, setOrderFormImage, updateTenantSettings } from '../../tenants/settings-repo.js';
@@ -35,6 +36,14 @@ const patchBody = z
     deliveryFeePaise: paise,
     minOrderPaise: paise,
     farmClosed: z.boolean(),
+    farmClosedUntil: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+      .refine((s) => {
+        const d = new Date(`${s}T00:00:00Z`);
+        return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+      }, 'Not a real date')
+      .nullable(),
     deliveryDaysMin: days,
     deliveryDaysMax: days,
   })
@@ -45,10 +54,18 @@ const patchBody = z
 export function settingsRoutes(deps: AppDeps): Hono<AdminEnv> {
   const r = new Hono<AdminEnv>();
 
-  r.get('/settings', async (c) => c.json({ settings: await getTenantSettings(deps.db, c.get('tenant').id) }));
+  r.get('/settings', async (c) => c.json({ settings: await getTenantSettings(deps.db, c.get('tenant').id, istToday(deps.now())) }));
 
   r.patch('/settings', async (c) => {
     const patch = await parseBody(c, patchBody);
+    const today = istToday(deps.now());
+    if (patch.farmClosedUntil) {
+      // Backlog #37: a future (or today's) date, and only while the farm is closed.
+      const closed = patch.farmClosed ?? (await getTenantSettings(deps.db, c.get('tenant').id, today)).farmClosed;
+      const issue =
+        patch.farmClosedUntil < today ? 'Must be today or later' : !closed ? 'Only while the farm is closed' : null;
+      if (issue) throw new ApiError(400, 'validation_error', 'Invalid request', [{ path: 'farmClosedUntil', message: issue }]);
+    }
     if (patch.deliveryDaysMin !== undefined || patch.deliveryDaysMax !== undefined) {
       // Checked against the stored values, so sending only one of the two can't make min > max.
       const cur = await getTenantSettings(deps.db, c.get('tenant').id);
@@ -58,7 +75,7 @@ export function settingsRoutes(deps: AppDeps): Hono<AdminEnv> {
         ]);
       }
     }
-    return c.json({ settings: await updateTenantSettings(deps.db, c.get('tenant').id, patch) });
+    return c.json({ settings: await updateTenantSettings(deps.db, c.get('tenant').id, patch, today) });
   });
 
   // Backlog #29: order form banner. Upload is the raw image bytes (not JSON); the server shrinks it to fit WhatsApp.

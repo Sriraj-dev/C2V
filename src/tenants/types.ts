@@ -80,7 +80,8 @@ export interface TenantCopy {
   /** Appended to My Orders when an order is still awaiting payment. */
   pendingPaymentNote(): string;
   /** Reply to Order / Subscribe (and to a submitted Flow) while the vendor has closed the farm (backlog #28). */
-  farmClosed(): string;
+  /** `reopensOn` (e.g. "Mon, 4 Jan") when the vendor set a "closed until" date (backlog #37). */
+  farmClosed(reopensOn?: string | null): string;
 }
 
 export interface TenantConfig {

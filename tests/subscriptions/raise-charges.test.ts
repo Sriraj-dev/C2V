@@ -106,6 +106,12 @@ describe('raiseDueCharges (spec §11)', () => {
     ]);
   });
 
+  it('farm closed until a past date counts as open (backlog #37)', async () => {
+    await seedSub();
+    await db.update((await import('../../src/db/schema.js')).tenants).set({ farmClosed: true, farmClosedUntil: '2026-11-22' });
+    expect(await run()).toEqual({ raised: 1, skipped: 0, failed: 0 });
+  });
+
   it('running again the same day adds nothing', async () => {
     await seedSub();
     await run();

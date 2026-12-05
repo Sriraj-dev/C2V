@@ -36,6 +36,10 @@ describe('nutrifarm copy', () => {
     ];
     for (const o of outs) expect(o.trim().length).toBeGreaterThan(0);
   });
+  it('farm closed says when it reopens (backlog #37)', () => {
+    expect(c.farmClosed()).toBe("🙏 *Sorry, our farm is currently closed.*\n\nWe're not taking orders right now. Please try again later.");
+    expect(c.farmClosed('Mon, 4 Jan')).toBe("🙏 *Sorry, our farm is currently closed.*\n\nWe're not taking orders right now. We'll be back on *Mon, 4 Jan*.");
+  });
   it('menu mentions the / menu; location ask has no "(Optional)" (dry test 2026-12-05)', () => {
     expect(c.menuPrompt()).toBe('What would you like to do today?\n\n💡 Tip: type */* anytime to see these options.');
     expect(c.askLocation()).not.toMatch(/optional/i);

@@ -1,0 +1,1 @@
+ALTER TABLE "tenants" ADD COLUMN "farm_closed_until" date;

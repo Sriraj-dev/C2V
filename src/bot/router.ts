@@ -15,6 +15,7 @@ import {
   sendSubscribeFlow,
 } from './handlers.js';
 import { getTenantSettings } from '../tenants/settings-repo.js';
+import { addDays, formatDeliveryDate, istToday } from '../domain/delivery-date.js';
 import { sendMyOrders } from './my-orders.js';
 import { BTN_HELP, BTN_MY_ORDERS, BTN_ORDER, BTN_SUBSCRIBE, sendHelp, sendMenu } from './menu.js';
 
@@ -22,10 +23,14 @@ export { BTN_HELP, BTN_MY_ORDERS, BTN_ORDER, BTN_SUBSCRIBE };
 
 const SKIP_PREFIX = 'skip:';
 
-/** Backlog #28: while the farm is closed, Order/Subscribe and submitted Flows get the closed message instead. */
+/**
+ * Backlog #28: while the farm is closed, Order/Subscribe and submitted Flows get the closed message instead.
+ * Backlog #37: with a "closed until" date it says when it reopens, and after that date the farm is open again.
+ */
 async function farmClosedReply(deps: AppDeps, tenant: TenantConfig, customer: Customer): Promise<boolean> {
-  if (!(await getTenantSettings(deps.db, tenant.id)).farmClosed) return false;
-  const text = tenant.copy.farmClosed();
+  const s = await getTenantSettings(deps.db, tenant.id, istToday(deps.now()));
+  if (!s.farmClosed) return false;
+  const text = tenant.copy.farmClosed(s.farmClosedUntil ? formatDeliveryDate(addDays(s.farmClosedUntil, 1)) : null);
   await sendAndLog(deps, tenant, customer, textMsg(text), text);
   return true;
 }

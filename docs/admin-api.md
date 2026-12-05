@@ -130,6 +130,7 @@ interface Settings {
   deliveryFeePaise: number;
   minOrderPaise: number;
   farmClosed: boolean;               // true = bot takes no new orders/subscriptions; subscription deliveries skipped
+  farmClosedUntil: string | null;    // YYYY-MM-DD: closed through this day (IST), open again the next day; null = until switched off
   deliveryDaysMin: number;           // delivery window shown to customers: "within 3–4 days" (backlog #26)
   deliveryDaysMax: number;           // deliver-by date = order day + this
   hasOrderFormImage: boolean;        // an order form banner is set (read-only; see Settings → Order form image)
@@ -285,7 +286,7 @@ switching pincodes on or off keeps those messages correct.
 | Method & path | Body | Response |
 |---|---|---|
 | `GET /admin/settings` | | `200 { settings: Settings }` |
-| `PATCH /admin/settings` | any of `{ supportPhone, welcomeImageUrl, deliveryFeePaise, minOrderPaise, farmClosed, deliveryDaysMin, deliveryDaysMax }` | `200 { settings: Settings }` |
+| `PATCH /admin/settings` | any of `{ supportPhone, welcomeImageUrl, deliveryFeePaise, minOrderPaise, farmClosed, farmClosedUntil, deliveryDaysMin, deliveryDaysMax }` | `200 { settings: Settings }` |
 
 `supportPhone`: an Indian mobile (10 digits, or with `91`/`+91`), saved as `91XXXXXXXXXX`, or `null` to clear.
 `welcomeImageUrl`: an `https` URL up to 2000 characters, or `null` to clear. `deliveryFeePaise` and `minOrderPaise`:
@@ -293,6 +294,10 @@ integers 0-10,000,000. `farmClosed`: boolean, the **Farm closed** toggle. While 
 Subscribe (or submitting a form opened earlier) are told "Sorry, our farm is currently closed… Please try again
 later."; subscription deliveries that come due are skipped (no order, no charge) and the customer gets a polite
 WhatsApp message. Orders already confirmed are unaffected and still need delivering.
+`farmClosedUntil` (backlog #37): optional `YYYY-MM-DD`, today or later, only while the farm is closed (else 400
+`validation_error` on `farmClosedUntil`). The farm is closed through that day and opens by itself the next day; the
+closed reply then says "We'll be back on *<next day>*." Once the date has passed, GET returns `farmClosed: false,
+farmClosedUntil: null`. `null` clears the date (closed until switched off); `farmClosed: false` also clears it.
 `deliveryDaysMin` / `deliveryDaysMax` (backlog #26): whole days 1-14; min must not be more than max (also when only one
 is sent: it is checked against the stored other value), else 400 `validation_error`. Customers are told "within
 min–max days" (e.g. "within 3–4 days"); every order's deliver-by date (`deliveryDate`) is its order day + max.
