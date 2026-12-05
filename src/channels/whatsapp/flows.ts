@@ -244,7 +244,6 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
       nameInput(),
       // One choice of two, in normal text (a tick box's label is grey). No emojis: forms show them as "?".
       // Hidden when the vendor has no pickup points; then the value stays 'delivery'.
-      { type: 'TextBody', text: 'You can pick up your order from our store, or choose home delivery and fill in your address.', visible: '${data.has_pickup}' },
       {
         type: 'RadioButtonsGroup',
         name: 'fulfilment',

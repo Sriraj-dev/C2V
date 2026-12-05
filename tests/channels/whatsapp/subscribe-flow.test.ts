@@ -73,10 +73,9 @@ describe('buildSubscribeFlowJson', () => {
     expect(JSON.stringify(json)).not.toContain('pickup');
     const addr = (buildOrderFlowJson() as any).screens.find((s: any) => s.id === 'ADDRESS');
     const kids = addr.layout.children;
-    // After the name: a short line, then one choice of two (normal text, unlike a tick box). No emojis: forms show "?".
-    expect(kids.slice(0, 3).map((c: any) => c.name ?? c.type)).toEqual(['name', 'TextBody', 'fulfilment']);
-    expect(kids[1]).toMatchObject({ text: 'You can pick up your order from our store, or choose home delivery and fill in your address.', visible: '${data.has_pickup}' });
-    expect(kids[2]).toMatchObject({
+    // Right after the name: one choice of two (normal text, unlike a tick box). No emojis: forms show "?".
+    expect(kids.slice(0, 2).map((c: any) => c.name ?? c.type)).toEqual(['name', 'fulfilment']);
+    expect(kids[1]).toMatchObject({
       type: 'RadioButtonsGroup',
       label: 'How do you want your order?',
       required: true,

@@ -41,7 +41,7 @@ Start from `.env.prod`. Secrets go in Secret Manager (runbook §4 step 2), the r
 | `NUTRIFARM_WA_TOKEN` (secret) | Unchanged | No |
 | `GRAPH_API_VERSION` | Unchanged (`v23.0`) | No |
 | `NUTRIFARM_WA_PHONE_NUMBER_ID`, `NUTRIFARM_WABA_ID` | Unchanged (already the real number) | No |
-| `NUTRIFARM_ORDER_FLOW_ID`, `NUTRIFARM_SUBSCRIBE_FLOW_ID` | `order_v5` `1688471846200906`, `subscribe_v5` `1472728531713251` (published 2026-12-05; set together with the redeploy) | **Yes** |
+| `NUTRIFARM_ORDER_FLOW_ID`, `NUTRIFARM_SUBSCRIBE_FLOW_ID` | `order_v6` `2289119938301388`, `subscribe_v5` `1472728531713251` (published 2026-12-05; set together with the redeploy) | **Yes** |
 | `LOG_LEVEL` | `info` | No |
 | `PORT` | Don't set; Cloud Run sets it | No |
 
