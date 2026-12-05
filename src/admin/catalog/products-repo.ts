@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, lt, lte, ne, sql } from 'drizzle-orm';
 import { MAX_PRODUCT_SLOTS } from '../../channels/whatsapp/flows.js';
 import type { Db } from '../../db/client.js';
 import { products, tenants, type ProductRow } from '../../db/schema.js';
@@ -81,6 +81,18 @@ export async function createProduct(db: Db, tenantId: string, input: ProductInpu
         .from(products)
         .where(eq(products.tenantId, tenantId));
       sortOrder = Number(m?.max ?? 0) + 1;
+    } else {
+      // A place already taken pushes that product and the ones after it down (1,2,3 + new at 1 → 1,2,3,4).
+      const [taken] = await tx
+        .select({ id: products.id })
+        .from(products)
+        .where(and(eq(products.tenantId, tenantId), eq(products.sortOrder, sortOrder)))
+        .limit(1);
+      if (taken)
+        await tx
+          .update(products)
+          .set({ sortOrder: sql`${products.sortOrder} + 1` })
+          .where(and(eq(products.tenantId, tenantId), gte(products.sortOrder, sortOrder)));
     }
     const [row] = await tx
       .insert(products)
@@ -107,6 +119,22 @@ export async function updateProduct(
     if (!current) return null;
     if (patch.active === true && !current.active && (await otherActiveCount(tx, tenantId, id)) >= MAX_PRODUCT_SLOTS) {
       throw tooMany();
+    }
+    // Moving a product: the ones it passes shift by one, so the order stays without duplicates.
+    const from = current.sortOrder;
+    const to = patch.sortOrder;
+    if (to !== undefined && to !== from) {
+      const others = and(eq(products.tenantId, tenantId), ne(products.id, id));
+      if (to < from)
+        await tx
+          .update(products)
+          .set({ sortOrder: sql`${products.sortOrder} + 1` })
+          .where(and(others, gte(products.sortOrder, to), lt(products.sortOrder, from)));
+      else
+        await tx
+          .update(products)
+          .set({ sortOrder: sql`${products.sortOrder} - 1` })
+          .where(and(others, gt(products.sortOrder, from), lte(products.sortOrder, to)));
     }
     const [row] = await tx
       .update(products)

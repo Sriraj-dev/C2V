@@ -113,10 +113,10 @@ describe('POST /admin/subscriptions/:id/cancel', () => {
 });
 
 describe('subscription info on orders and customers', () => {
-  it('a collected subscription order shows source, subscriptionId and paymentStatus paid; it stays off /orders/active until confirmed', async () => {
+  it('a collected subscription order shows source, subscriptionId and paymentStatus paid; it is on /orders/active as payment pending, then confirmed', async () => {
     const { s, payment, order, c } = await charged();
     const before = await (await get('/orders/active')).json();
-    expect(before.items).toHaveLength(0);
+    expect(before.items.map((o: any) => [o.id, o.status])).toEqual([[order.id, 'payment_pending']]);
     let view = (await (await get(`/orders/${order.id}`)).json()).order;
     expect(view).toMatchObject({ source: 'subscription', subscriptionId: s.id, paymentStatus: 'created', status: 'payment_pending' });
 

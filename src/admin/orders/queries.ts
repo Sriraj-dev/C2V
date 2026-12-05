@@ -6,6 +6,7 @@ import { toOrderViews, type OrderStatus, type OrderView } from './views.js';
 
 export const ACTIVE_STATUSES: OrderStatus[] = ['confirmed', 'assigned', 'out_for_delivery'];
 
+
 export interface OrderFilter {
   statuses?: OrderStatus[];
   deliveryFrom?: string;
@@ -23,7 +24,16 @@ export async function listActiveOrders(db: Db, tenantId: string): Promise<OrderV
   const rows = await db
     .select()
     .from(orders)
-    .where(and(eq(orders.tenantId, tenantId), inArray(orders.status, ACTIVE_STATUSES)))
+    .where(
+      and(
+        eq(orders.tenantId, tenantId),
+        // Upcoming subscription orders too: AutoPay collects them the next day, so the vendor can plan (dry test 2026-12-05).
+        or(
+          inArray(orders.status, ACTIVE_STATUSES),
+          and(eq(orders.status, 'payment_pending'), eq(orders.source, 'subscription')),
+        ),
+      ),
+    )
     .orderBy(desc(orders.createdAt), desc(orders.id));
   return toOrderViews(db, tenantId, rows);
 }

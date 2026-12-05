@@ -198,10 +198,10 @@ describe('raiseDueCharges (spec §11)', () => {
     expect(await run()).toEqual({ raised: 1, skipped: 0, failed: 0 });
   });
 
-  it('the upcoming order is not in the active orders list', async () => {
+  it('the upcoming order is in the active orders list as payment pending (dry test 2026-12-05)', async () => {
     await seedSub();
     await run();
-    expect(await listActiveOrders(db, 'test')).toHaveLength(0);
+    expect((await listActiveOrders(db, 'test')).map((o) => o.status)).toEqual(['payment_pending']);
   });
 });
 

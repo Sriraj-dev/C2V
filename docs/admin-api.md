@@ -205,7 +205,7 @@ ENV=prod pnpm vendors activate <username>
 
 | Method & path | Notes | Response |
 |---|---|---|
-| `GET /admin/orders/active` | All `confirmed`, `assigned`, `out_for_delivery` orders. Upcoming subscription orders (`payment_pending`, created on the order day) are not here; they appear in `GET /admin/orders` and join this list once the AutoPay charge is collected the next day. **Not paged** (a small working set). Newest first (by order creation time) | `200 { items: OrderView[] }` |
+| `GET /admin/orders/active` | All `confirmed`, `assigned`, `out_for_delivery` orders, plus upcoming **subscription** orders still in `payment_pending` (created on the order day; AutoPay collects the next day), so the vendor can plan. Unpaid one-time orders are not here. **Not paged** (a small working set). Newest first (by order creation time) | `200 { items: OrderView[] }` |
 | `GET /admin/orders` | Paged history, all statuses. Filters (all optional): `status` (comma list of `OrderStatus`, e.g. `confirmed,assigned`; unknown value is 400), `deliveryFrom`, `deliveryTo` (YYYY-MM-DD, inclusive), `pincode` (exactly 6 digits), `partnerId` (uuid), `q` (max 100 chars; partial match on order code, or on the customer's WhatsApp number or order-form phone when it has digits). Sorted newest first | `200 { items: OrderView[], page, pageSize, total }` |
 | `GET /admin/orders/:id` | | `200 { order: OrderView }` · 404 |
 | `GET /admin/refunds/needed` | Orders with a `paid` link payment whose status is `cancelled` (reason `cancelled_after_payment`) or `expired` (`paid_after_expiry`: paid after the link closed). Once refunded they drop off. Not paged, newest first | `200 { items: (OrderView & { refundReason: 'cancelled_after_payment' \| 'paid_after_expiry' })[] }` |
@@ -250,7 +250,9 @@ At most **8 active** products. A 9th returns 409 `too_many_active_products`.
 
 Limits: `sku` 1-40 characters from `A-Z a-z 0-9 _ -` (stored upper-case, unique per tenant), `name` 1-60 characters
 (trimmed), `pricePaise` integer 1-10,000,000, `sortOrder` integer within +-1,000,000 (default on create: last, i.e.
-highest + 1), `active` default `true`.
+highest + 1), `active` default `true`. A `sortOrder` already taken pushes that product and the ones after it
+down by one (1,2,3 + new at 1 → 1,2,3,4); moving a product with PATCH shifts the ones it passes, so there are no
+duplicates.
 
 **Pincodes** (delivery areas). `deliveryWeekday`: optional planning day, 0 = Sunday ... 6 = Saturday, or `null`. Since backlog #26 the bot doesn't use it: customers are told the delivery window instead.
 

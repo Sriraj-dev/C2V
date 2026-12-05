@@ -32,7 +32,8 @@ const scriptJson = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
 export function subscribePageRoutes(deps: AppDeps): Hono {
   const app = new Hono();
 
-  app.get('/subscribe/:token/done', (c) =>
+  // Cashfree comes back here with a form POST (a GET too in some flows).
+  app.on(['GET', 'POST'], '/subscribe/:token/done', (c) =>
     page(c, 'All set', '<h2>All set ✅</h2><p>You can close this page and return to WhatsApp.</p>'),
   );
 

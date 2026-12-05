@@ -36,6 +36,10 @@ describe('nutrifarm copy', () => {
     ];
     for (const o of outs) expect(o.trim().length).toBeGreaterThan(0);
   });
+  it('menu mentions the / menu; location ask has no "(Optional)" (dry test 2026-12-05)', () => {
+    expect(c.menuPrompt()).toBe('What would you like to do today?\n\n💡 Tip: type */* anytime to see these options.');
+    expect(c.askLocation()).not.toMatch(/optional/i);
+  });
   it('orderSummary shows total and date; link validity is in its footer; orderFlowIntro lists areas', () => {
     expect(c.orderSummary({ orderCode: 'X', lines, total: '₹1', window: '3–4 days' })).toBe(
       'Order *X*\n\n• White Eggs – 6 pack × 2 — ₹180\n\n💰 *Total: ₹1*\n🚚 Delivery: *within 3–4 days*',

@@ -47,6 +47,18 @@ describe('/admin/products', () => {
     expect(b.product.sortOrder).toBe(0);
   });
 
+  it('a sort order already taken pushes the others down (1,2,3 + new at 1 = 1,2,3,4)', async () => {
+    for (const s of ['A', 'B', 'C']) await send('POST', '/products', { sku: s, name: s, pricePaise: 1 });
+    await send('POST', '/products', { sku: 'N', name: 'N', pricePaise: 1, sortOrder: 1 });
+    const order = async () => ((await (await send('GET', '/products')).json()) as any).items.map((p: any) => `${p.sku}${p.sortOrder}`);
+    expect(await order()).toEqual(['N1', 'A2', 'B3', 'C4']);
+    const c = ((await (await send('GET', '/products')).json()) as any).items.find((p: any) => p.sku === 'C');
+    await send('PATCH', `/products/${c.id}`, { sortOrder: 2 }); // move up: the ones between shift down
+    expect(await order()).toEqual(['N1', 'C2', 'A3', 'B4']);
+    await send('PATCH', `/products/${c.id}`, { sortOrder: 4 }); // move down: the ones between shift up
+    expect(await order()).toEqual(['N1', 'A2', 'B3', 'C4']);
+  });
+
   it('deliveryWeekday is optional and can be cleared (backlog #26)', async () => {
     const res = await send('POST', '/pincodes', { pincode: '560034' });
     expect(res.status).toBe(201);

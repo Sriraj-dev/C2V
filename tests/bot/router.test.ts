@@ -149,7 +149,7 @@ describe('handleInbound', () => {
     await handleInbound(deps, tenant, text());
     const caption = (wa.sent[0]!.message as unknown as { image: { caption: string } }).image.caption;
     expect(caption).not.toContain('What would you like to do');
-    expect(interactive(wa.sent[1]!.message).body.text).toBe('What would you like to do today?\n\u2800'); // blank line before the footer
+    expect(interactive(wa.sent[1]!.message).body.text).toBe(`${tenant.copy.menuPrompt()}\n\u2800`); // blank line before the footer
   });
 
   it('support phone is normalised to digits', async () => {

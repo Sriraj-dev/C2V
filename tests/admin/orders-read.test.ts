@@ -26,6 +26,7 @@ async function seedOrder(
     pincode?: string;
     location?: { lat: number; lng: number } | null;
     createdAt?: Date;
+    source?: 'one_time' | 'subscription';
   } = {},
 ) {
   const tenantId = o.tenantId ?? 'test';
@@ -42,7 +43,7 @@ async function seedOrder(
       tenantId,
       orderCode: o.code ?? `NF-${n}AAAA`,
       customerId: c.id,
-      source: 'one_time',
+      source: o.source ?? 'one_time',
       status,
       deliveryDate: o.deliveryDate ?? '2026-11-18',
       address: { name: 'Asha', line1: 'x', pincode: pin, ...(o.phone ? { phone: o.phone } : {}) } as any,
@@ -120,6 +121,13 @@ describe('GET /admin/orders/active', () => {
     await seedOrder('confirmed');
     const body = (await (await get('/admin/orders/active')).json()) as any;
     expect(body.items[0].areaName).toBe('Sarjapur Road');
+  });
+
+  it('includes upcoming subscription orders (payment pending), not unpaid one-time orders', async () => {
+    const sub = await seedOrder('payment_pending', { source: 'subscription', payment: 'created' });
+    await seedOrder('payment_pending', { payment: 'created' });
+    const body = (await (await get('/admin/orders/active')).json()) as any;
+    expect(body.items.map((i: any) => i.id)).toEqual([sub.id]);
   });
 
   it('requires a session', async () => {

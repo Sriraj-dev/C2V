@@ -13,7 +13,7 @@ export const nutrifarmCopy: TenantCopy = {
   welcome: (name) => `👋 Hi${name ? ` ${name}` : ''}, welcome to *Organic Nutri Farm*!\n\nFarm-fresh eggs, delivered to your door 🚚`,
   help: (o) =>
     `We're happy to help with your orders, payments or deliveries.${o.canCall ? '\n\nTap *Call the farm* below to talk to us.' : ''}`,
-  menuPrompt: () => 'What would you like to do today?',
+  menuPrompt: () => 'What would you like to do today?\n\n💡 Tip: type */* anytime to see these options.',
   menuRows: () => ({
     order: 'Pick packs and get them delivered',
     subscribe: 'Regular deliveries, never run out',
@@ -89,7 +89,7 @@ export const nutrifarmCopy: TenantCopy = {
   },
   invalidEmail: () => "⚠️ *That email doesn't look right.*\nPlease send it again, like name@example.com.",
   genericError: () => '😕 *Sorry, something went wrong on our side.*\nPlease try again in a moment.',
-  askLocation: () => '📍 *Help our delivery partner find you*\n\nShare your location so we can reach you easily. (Optional)',
+  askLocation: () => '📍 *Help our delivery partner find you*\n\nShare your location so we can reach you easily.',
   locationSaved: () => '✅ Thanks! Your location is saved.',
   pendingPaymentNote: () =>
     "💡 *Already paid but it still shows Payment pending?*\nIt can take a few minutes to update. If it doesn't, tap *Help* in the menu.",

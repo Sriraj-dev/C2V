@@ -77,6 +77,12 @@ describe('GET /subscribe/:token', () => {
     expect(pay.calls).toHaveLength(0);
   });
 
+  it('done page also answers POST (Cashfree returns with a form POST)', async () => {
+    const res = await app.request(`/subscribe/${TOKEN}/done`, { method: 'POST' });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('All set');
+  });
+
   it('done page', async () => {
     const res = await get(`/subscribe/${TOKEN}/done`);
     expect(res.status).toBe(200);
