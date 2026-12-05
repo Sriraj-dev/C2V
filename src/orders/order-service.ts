@@ -57,7 +57,8 @@ export function parseOrderSubmission(
   if (lines.length === 0) return { error: 'no_items' };
 
   // Backlog #38: a pickup order has a pickup point instead of an address (the handler checks the point exists).
-  if (response.pickup === true || response.pickup === 'true') {
+  // `fulfilment` from the current form; `pickup` (tick box) from order_v4/v5 forms still open on phones.
+  if (response.fulfilment === 'pickup' || response.pickup === true || response.pickup === 'true') {
     const name = str(response.name);
     if (!name || name.length > MAX_NAME) return { error: 'invalid_address' };
     return { lines, pickupPointId: str(response.store), address: { name, line1: '', pincode: '' }, phone: str(response.phone) };

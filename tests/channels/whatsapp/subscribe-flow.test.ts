@@ -73,18 +73,29 @@ describe('buildSubscribeFlowJson', () => {
     expect(JSON.stringify(json)).not.toContain('pickup');
     const addr = (buildOrderFlowJson() as any).screens.find((s: any) => s.id === 'ADDRESS');
     const kids = addr.layout.children;
-    // After the name; a normal-colour line above the tick box, since WhatsApp greys out the tick box's own label.
-    expect(kids.slice(0, 3).map((c: any) => c.name ?? c.type)).toEqual(['name', 'TextBody', 'pickup']);
-    expect(kids[1]).toMatchObject({ markdown: true, text: '🏬 *Prefer to collect it?* You can pick up your order from our store, with no delivery fee.', visible: '${data.has_pickup}' });
-    expect(kids[2]).toMatchObject({ type: 'OptIn', label: 'Opt to pick up from store (no delivery fee)', visible: '${data.has_pickup}' });
+    // After the name: a short line, then one choice of two (normal text, unlike a tick box). No emojis: forms show "?".
+    expect(kids.slice(0, 3).map((c: any) => c.name ?? c.type)).toEqual(['name', 'TextBody', 'fulfilment']);
+    expect(kids[1]).toMatchObject({ text: 'You can pick up your order from our store, or choose home delivery and fill in your address.', visible: '${data.has_pickup}' });
+    expect(kids[2]).toMatchObject({
+      type: 'RadioButtonsGroup',
+      label: 'How do you want your order?',
+      required: true,
+      'init-value': 'delivery',
+      visible: '${data.has_pickup}',
+      'data-source': [
+        { id: 'delivery', title: 'Home delivery' },
+        { id: 'pickup', title: 'Pick up from store', description: 'No delivery fee' },
+      ],
+    });
+    expect(JSON.stringify(buildOrderFlowJson())).not.toMatch(/\p{Extended_Pictographic}/u);
     const branch = kids.find((c: any) => c.type === 'If');
-    expect(branch.condition).toBe('${form.pickup}');
+    expect(branch.condition).toBe("${form.fulfilment} == 'pickup'");
     expect(branch.then.map((c: any) => c.name ?? c.type)).toEqual(['store', 'TextBody', 'Footer']);
     expect(branch.then[0]).toMatchObject({ type: 'Dropdown', required: true, 'data-source': '${data.stores}' });
     expect(branch.else.map((c: any) => c.name ?? c.type)).toEqual(['line1', 'apartment', 'landmark', 'pincode', 'Footer']);
     expect(kids.some((c: any) => c.type === 'Footer')).toBe(false); // footers only inside the branches
-    expect(branch.then[2]['on-click-action'].payload).toMatchObject({ pickup: '${form.pickup}', store: '${form.store}', name: '${form.name}' });
-    expect(branch.else[4]['on-click-action'].payload).toMatchObject({ pickup: '${form.pickup}', apartment: '${form.apartment}' });
+    expect(branch.then[2]['on-click-action'].payload).toMatchObject({ fulfilment: 'pickup', store: '${form.store}', name: '${form.name}' });
+    expect(branch.else[4]['on-click-action'].payload).toMatchObject({ fulfilment: 'delivery', apartment: '${form.apartment}' });
   });
 
   it('order Flow is unchanged in shape (no frequency, no email)', () => {

@@ -61,7 +61,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
           items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' } } },
           __example__: [{ id: 'p1', title: 'Organic Mela', description: 'Stall 12, Jayanagar' }],
         },
-        stores_info: { type: 'string', __example__: '📍 *Organic Mela*: [Open in Maps](https://maps.google.com/?q=12.93,77.58)' },
+        stores_info: { type: 'string', __example__: '*Organic Mela*: [Open in Maps](https://maps.google.com/?q=12.93,77.58)' },
       };
   const pickupPass = sub ? {} : { has_pickup: '${data.has_pickup}', stores: '${data.stores}', stores_info: '${data.stores_info}' };
 
@@ -242,24 +242,31 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
   function orderAddressChildren() {
     return [
       nameInput(),
-      // WhatsApp draws the tick box's own label in grey, so a normal-colour line above it makes the option visible.
+      // One choice of two, in normal text (a tick box's label is grey). No emojis: forms show them as "?".
+      // Hidden when the vendor has no pickup points; then the value stays 'delivery'.
+      { type: 'TextBody', text: 'You can pick up your order from our store, or choose home delivery and fill in your address.', visible: '${data.has_pickup}' },
       {
-        type: 'TextBody',
-        markdown: true,
-        text: '🏬 *Prefer to collect it?* You can pick up your order from our store, with no delivery fee.',
+        type: 'RadioButtonsGroup',
+        name: 'fulfilment',
+        label: 'How do you want your order?',
+        required: true,
+        'init-value': 'delivery',
         visible: '${data.has_pickup}',
+        'data-source': [
+          { id: 'delivery', title: 'Home delivery' },
+          { id: 'pickup', title: 'Pick up from store', description: 'No delivery fee' },
+        ],
       },
-      { type: 'OptIn', name: 'pickup', label: 'Opt to pick up from store (no delivery fee)', visible: '${data.has_pickup}' },
       phoneInput(),
       {
         type: 'If',
-        condition: '${form.pickup}',
+        condition: "${form.fulfilment} == 'pickup'",
         then: [
           { type: 'Dropdown', name: 'store', label: 'Pickup point', required: true, 'data-source': '${data.stores}' },
           { type: 'TextBody', markdown: true, text: '${data.stores_info}' },
-          complete({ ...qtyPayload(), pickup: '${form.pickup}', store: '${form.store}', name: '${form.name}', phone: '${form.phone}' }),
+          complete({ ...qtyPayload(), fulfilment: 'pickup', store: '${form.store}', name: '${form.name}', phone: '${form.phone}' }),
         ],
-        else: [...addressInputs(), complete({ ...qtyPayload(), pickup: '${form.pickup}', name: '${form.name}', ...addressPayload(), phone: '${form.phone}' })],
+        else: [...addressInputs(), complete({ ...qtyPayload(), fulfilment: 'delivery', name: '${form.name}', ...addressPayload(), phone: '${form.phone}' })],
       },
     ];
   }
@@ -312,8 +319,8 @@ export function orderFlowData(
     data.has_pickup = points.length > 0;
     // Hidden parts still need valid values: a placeholder option and non-empty text.
     data.stores = points.length ? points.map((p) => ({ id: p.id, title: p.name, description: p.description })) : [{ id: 'none', title: '-' }];
-    const links = points.filter((p) => p.mapsUrl).map((p) => `📍 *${p.name}*: [Open in Maps](${p.mapsUrl})`);
-    data.stores_info = links.length ? links.join('\n') : points.length ? '📍 Collect your order at the pickup point you choose.' : '-';
+    const links = points.filter((p) => p.mapsUrl).map((p) => `*${p.name}*: [Open in Maps](${p.mapsUrl})`);
+    data.stores_info = links.length ? links.join('\n') : points.length ? 'Collect your order at the pickup point you choose.' : '-';
   }
   return { data, slotMap };
 }

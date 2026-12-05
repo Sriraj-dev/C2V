@@ -56,7 +56,7 @@ describe('order form data', () => {
       { id: mela.id, title: 'Organic Mela', description: 'Stall 12, Jayanagar' },
       { id: expect.any(String), title: 'Farm gate', description: 'Hosur Rd' },
     ]);
-    expect(data.stores_info).toBe('📍 *Organic Mela*: [Open in Maps](https://maps.google.com/?q=12.93,77.58)');
+    expect(data.stores_info).toBe('*Organic Mela*: [Open in Maps](https://maps.google.com/?q=12.93,77.58)');
   });
 
   it('no pickup points: the tick box is hidden and the hidden parts get placeholders', async () => {
@@ -105,6 +105,12 @@ describe('pickup order submit', () => {
     await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { qty_1: '1', name: ' ', pickup: true, store: 'x' }));
     expect(msgs().map((m) => m.text.body)).toEqual([tenant.copy.pickupUnavailable(), tenant.copy.pickupUnavailable(), tenant.copy.invalidAddress()]);
     expect(await db.select().from(orders)).toHaveLength(0);
+  });
+
+  it("the new form's fulfilment: 'pickup' works like the tick box", async () => {
+    const { c, slotMap, mela } = await setup();
+    await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { qty_1: '1', name: 'Asha', fulfilment: 'pickup', store: mela.id }));
+    expect((await db.select().from(orders))[0]).toMatchObject({ deliveryFeePaise: 0, pickup: { id: mela.id } });
   });
 
   it('pickup false is a normal delivery order', async () => {

@@ -59,7 +59,7 @@ describe('buildOrderFlowJson', () => {
     const footer = deliveryFooter();
     expect(footer['on-click-action'].name).toBe('complete');
     expect(Object.keys(footer['on-click-action'].payload).sort()).toEqual(
-      [...Array.from({ length: 8 }, (_, i) => `qty_${i + 1}`), 'pickup', 'name', 'line1', 'apartment', 'landmark', 'pincode', 'phone'].sort(),
+      [...Array.from({ length: 8 }, (_, i) => `qty_${i + 1}`), 'fulfilment', 'name', 'line1', 'apartment', 'landmark', 'pincode', 'phone'].sort(),
     );
   });
 
@@ -128,7 +128,7 @@ describe('Meta limits', () => {
       if (isStatic(sc.title)) expect(sc.title.length, `title ${sc.id}`).toBeLessThanOrEqual(30);
       walk(sc.layout, (n) => {
         if (!isStatic(n.label)) return;
-        const max = n.type === 'Footer' ? 35 : n.type === 'OptIn' ? 120 : 20;
+        const max = n.type === 'Footer' ? 35 : n.type === 'OptIn' ? 120 : n.type === 'RadioButtonsGroup' ? 30 : 20;
         expect(n.label.length, `${n.type} "${n.label}"`).toBeLessThanOrEqual(max);
       });
       walk(sc.layout, (n) => {
