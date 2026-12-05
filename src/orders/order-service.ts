@@ -24,6 +24,7 @@ const MAX_QTY = 10;
 const MAX_NAME = 80;
 const MAX_LINE1 = 300;
 const MAX_LANDMARK = 100;
+const MAX_APARTMENT = 100;
 
 /** Integers 0..10 (number or numeric string) only; anything else counts as 0. */
 function parseQty(v: unknown): number {
@@ -60,10 +61,11 @@ export function parseOrderSubmission(
   const name = str(response.name);
   const line1 = str(response.line1);
   const landmark = str(response.landmark);
-  if (!name || !line1 || name.length > MAX_NAME || line1.length > MAX_LINE1 || landmark.length > MAX_LANDMARK) {
+  const apartment = str(response.apartment);
+  if (!name || !line1 || name.length > MAX_NAME || line1.length > MAX_LINE1 || landmark.length > MAX_LANDMARK || apartment.length > MAX_APARTMENT) {
     return { error: 'invalid_address' };
   }
-  return { lines, address: { name, line1, ...(landmark ? { landmark } : {}), pincode }, phone: str(response.phone) };
+  return { lines, address: { name, line1, ...(apartment ? { apartment } : {}), ...(landmark ? { landmark } : {}), pincode }, phone: str(response.phone) };
 }
 
 export interface CreateOrderInput {

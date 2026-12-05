@@ -132,12 +132,12 @@ describe('onOrderFlowSubmit', () => {
     });
   });
 
-  it('rejects over-length name/address/landmark', async () => {
+  it('rejects over-length name/address/landmark/apartment', async () => {
     const { c, slotMap } = await setup();
-    for (const over of [{ name: 'a'.repeat(81) }, { line1: 'a'.repeat(301) }, { landmark: 'a'.repeat(101) }]) {
+    for (const over of [{ name: 'a'.repeat(81) }, { line1: 'a'.repeat(301) }, { landmark: 'a'.repeat(101) }, { apartment: 'a'.repeat(101) }]) {
       await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, ...over, qty_1: '1' }));
     }
-    expect(wa.sent.map((_, i) => text(i))).toEqual(Array(3).fill(tenant.copy.invalidAddress()));
+    expect(wa.sent.map((_, i) => text(i))).toEqual(Array(4).fill(tenant.copy.invalidAddress()));
     expect(await orderCount()).toBe(0);
     await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, name: 'a'.repeat(80), line1: 'a'.repeat(300), landmark: 'a'.repeat(100), qty_1: '1' }));
     expect(await orderCount()).toBe(1);
@@ -151,6 +151,14 @@ describe('onOrderFlowSubmit', () => {
     const d = { ...deps, now: () => new Date(iso) };
     await onOrderFlowSubmit(d, tenant, c, submit(c, slotMap, { ...form, qty_1: '1' }));
     expect((await db.select().from(orders))[0]!.deliveryDate).toBe(expected);
+  });
+
+  it('keeps the apartment on the order and the saved address; blank is left out (backlog #40)', async () => {
+    const { c, slotMap } = await setup();
+    await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, apartment: ' Prestige Lakeside ', qty_1: '1' }));
+    await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, apartment: '  ', qty_1: '1' }));
+    const rows = await db.select().from(orders);
+    expect(rows.map((o) => o.address.apartment)).toEqual(['Prestige Lakeside', undefined]);
   });
 
   it('all-zero quantities -> noItems, no order', async () => {

@@ -56,7 +56,7 @@ describe('buildOrderFlowJson', () => {
     const footer = screen('ADDRESS').layout.children.find((c: any) => c.type === 'Footer');
     expect(footer['on-click-action'].name).toBe('complete');
     expect(Object.keys(footer['on-click-action'].payload).sort()).toEqual(
-      [...Array.from({ length: 8 }, (_, i) => `qty_${i + 1}`), 'name', 'line1', 'landmark', 'pincode', 'phone'].sort(),
+      [...Array.from({ length: 8 }, (_, i) => `qty_${i + 1}`), 'name', 'line1', 'apartment', 'landmark', 'pincode', 'phone'].sort(),
     );
   });
 

@@ -83,6 +83,16 @@ describe('raiseDueCharges (spec §11)', () => {
     ]);
   });
 
+  it('charges at the discounted price when a subscription discount is set (backlog #41)', async () => {
+    await seedSub();
+    await db.update((await import('../../src/db/schema.js')).tenants).set({ subscriptionDiscountPercent: 10 });
+    expect(await run()).toEqual({ raised: 1, skipped: 0, failed: 0 });
+    const [o] = await db.select().from(orders);
+    expect(o).toMatchObject({ subtotalPaise: 31300, deliveryFeePaise: 3000, totalPaise: 34300 }); // 2 × ₹81 + ₹151 + ₹30
+    expect(raises()[0].amountPaise).toBe(34300);
+    expect((await db.select().from(payments))[0]!.chargeItems!.map((i: any) => i.unitPricePaise).sort((a: number, b: number) => a - b)).toEqual([8100, 15100]);
+  });
+
   it('an overdue date (job missed days) is raised today, charged tomorrow', async () => {
     await seedSub({ next: '2026-11-20' });
     expect(await run()).toEqual({ raised: 1, skipped: 0, failed: 0 });

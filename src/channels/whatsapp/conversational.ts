@@ -15,8 +15,9 @@ export async function setConversational(
   env: Pick<Env, 'GRAPH_API_VERSION'>,
   tenant: TenantConfig,
   fetchImpl: typeof fetch = fetch,
+  subscribeDiscount = 0,
 ): Promise<void> {
-  const { commands, iceBreakers } = tenant.copy.conversational();
+  const { commands, iceBreakers } = tenant.copy.conversational(subscribeDiscount);
   const body = {
     enable_welcome_message: false,
     commands: commands.map((c) => ({ command_name: c.command, command_description: c.description })),

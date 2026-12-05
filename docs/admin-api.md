@@ -62,7 +62,8 @@ type OrderStatus = 'payment_pending' | 'confirmed' | 'assigned' | 'out_for_deliv
 type PaymentStatus = 'created' | 'paid' | 'failed' | 'expired' | 'refunded' | 'cancelled';
 type SubscriptionStatus = 'pending_authorization' | 'active' | 'cancelled' | 'authorization_failed';
 
-type Address = { name: string; line1: string; landmark?: string; pincode: string; phone?: string };
+type Address = { name: string; line1: string; apartment?: string; landmark?: string; pincode: string; phone?: string };
+// apartment (backlog #40): optional "Apartment / building" from the form; only on orders/subscriptions placed after 2026-12-05.
 type GeoLocation = { lat: number; lng: number };
 
 interface OrderView {
@@ -133,6 +134,7 @@ interface Settings {
   farmClosedUntil: string | null;    // YYYY-MM-DD: closed through this day (IST), open again the next day; null = until switched off
   deliveryDaysMin: number;           // delivery window shown to customers: "within 3–4 days" (backlog #26)
   deliveryDaysMax: number;           // deliver-by date = order day + this
+  subscriptionDiscountPercent: number; // 0-50, percent off product prices for subscriptions (backlog #41)
   hasOrderFormImage: boolean;        // an order form banner is set (read-only; see Settings → Order form image)
 }
 
@@ -286,7 +288,7 @@ switching pincodes on or off keeps those messages correct.
 | Method & path | Body | Response |
 |---|---|---|
 | `GET /admin/settings` | | `200 { settings: Settings }` |
-| `PATCH /admin/settings` | any of `{ supportPhone, welcomeImageUrl, deliveryFeePaise, minOrderPaise, farmClosed, farmClosedUntil, deliveryDaysMin, deliveryDaysMax }` | `200 { settings: Settings }` |
+| `PATCH /admin/settings` | any of `{ supportPhone, welcomeImageUrl, deliveryFeePaise, minOrderPaise, farmClosed, farmClosedUntil, deliveryDaysMin, deliveryDaysMax, subscriptionDiscountPercent }` | `200 { settings: Settings }` |
 
 `supportPhone`: an Indian mobile (10 digits, or with `91`/`+91`), saved as `91XXXXXXXXXX`, or `null` to clear.
 `welcomeImageUrl`: an `https` URL up to 2000 characters, or `null` to clear. `deliveryFeePaise` and `minOrderPaise`:
@@ -294,6 +296,11 @@ integers 0-10,000,000. `farmClosed`: boolean, the **Farm closed** toggle. While 
 Subscribe (or submitting a form opened earlier) are told "Sorry, our farm is currently closed… Please try again
 later."; subscription deliveries that come due are skipped (no order, no charge) and the customer gets a polite
 WhatsApp message. Orders already confirmed are unaffected and still need delivering.
+`subscriptionDiscountPercent` (backlog #41): whole number 0-50. Subscription prices = product price minus this percent,
+rounded to the nearest rupee; the subscribe form shows the list price struck through; charges, My Orders and the
+subscription detail `items[].unitPricePaise` use the discounted price; new subscriptions store the discounted
+`perDeliveryTotalPaise`. Changing it also updates the number's /Subscribe description ("Regular deliveries, save 10%")
+and the menu's Subscribe line; 0 = exactly as before. Existing subscriptions get the new price from their next charge.
 `farmClosedUntil` (backlog #37): optional `YYYY-MM-DD`, today or later, only while the farm is closed (else 400
 `validation_error` on `farmClosedUntil`). The farm is closed through that day and opens by itself the next day; the
 closed reply then says "We'll be back on *<next day>*." Once the date has passed, GET returns `farmClosed: false,
@@ -411,7 +418,7 @@ subscription (customers ask via Help).
 
 ```ts
 interface SubscriptionDetail extends SubscriptionView {
-  items: { productId: string; name: string; quantity: number; unitPricePaise: number; active: boolean }[];
+  items: { productId: string; name: string; quantity: number; unitPricePaise: number; active: boolean }[]; // unitPricePaise after the subscription discount (#41)
   charges: {
     id: string;
     orderDate: string | null;         // YYYY-MM-DD, the day this cycle's order was created (charged the next day)

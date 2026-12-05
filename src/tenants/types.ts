@@ -19,7 +19,8 @@ export interface TenantCopy {
   /** `canCall`: a support phone is set, so the message has a call button. */
   help(o: { canCall: boolean }): string;
   menuPrompt(): string;
-  menuRows(): { order: string; subscribe: string; myOrders: string; help: string };
+  /** `subscribeDiscount` (percent, backlog #41) goes into the Subscribe description when above 0. */
+  menuRows(subscribeDiscount?: number): { order: string; subscribe: string; myOrders: string; help: string };
   /** Header/footer for messages that have buttons (WhatsApp allows them only there); plain text, max 60 chars each. */
   frames(): Record<'menu' | 'help' | 'orderFlow' | 'subscribeFlow' | 'orderSummary' | 'subscriptionSummary', MessageFrame>;
   /** Text of the call button under the late-skip replies (max 20 chars). */
@@ -28,7 +29,7 @@ export interface TenantCopy {
    * WhatsApp slash commands and icebreakers (set on the number with `pnpm conversational:set`). Tapping one sends its
    * text, which the router maps to the same action as the menu option.
    */
-  conversational(): {
+  conversational(subscribeDiscount?: number): {
     commands: { command: string; description: string; action: MenuAction }[];
     iceBreakers: { text: string; action: MenuAction }[];
   };

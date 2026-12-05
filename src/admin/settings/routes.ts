@@ -6,6 +6,7 @@ import { normalizeIndianPhone } from '../../domain/phone.js';
 import { FORM_IMAGE_MAX_UPLOAD_BYTES, FORM_IMAGE_TYPES, FormImageError, shrinkFormImage } from '../../catalog/form-image.js';
 import { getOrderFormImage, getTenantSettings, setOrderFormImage, updateTenantSettings } from '../../tenants/settings-repo.js';
 import { ApiError, parseBody, type AdminEnv } from '../http.js';
+import { errInfo } from '../../bot/log.js';
 
 const paise = z.number().int().min(0).max(10_000_000);
 const days = z.number().int().min(1).max(14);
@@ -46,6 +47,7 @@ const patchBody = z
       .nullable(),
     deliveryDaysMin: days,
     deliveryDaysMax: days,
+    subscriptionDiscountPercent: z.number().int().min(0).max(50),
   })
   .partial()
   .strict()
@@ -75,7 +77,17 @@ export function settingsRoutes(deps: AppDeps): Hono<AdminEnv> {
         ]);
       }
     }
-    return c.json({ settings: await updateTenantSettings(deps.db, c.get('tenant').id, patch, today) });
+    const before = patch.subscriptionDiscountPercent !== undefined ? await getTenantSettings(deps.db, c.get('tenant').id) : null;
+    const settings = await updateTenantSettings(deps.db, c.get('tenant').id, patch, today);
+    if (before && before.subscriptionDiscountPercent !== settings.subscriptionDiscountPercent) {
+      // Backlog #41: the /Subscribe description lives on the number at Meta; best effort, the setting is saved either way.
+      try {
+        await deps.whatsapp.setCommands(c.get('tenant'), { subscribeDiscount: settings.subscriptionDiscountPercent });
+      } catch (err) {
+        deps.log.warn({ tenantId: c.get('tenant').id, err: errInfo(err) }, 'slash command refresh failed');
+      }
+    }
+    return c.json({ settings });
   });
 
   // Backlog #29: order form banner. Upload is the raw image bytes (not JSON); the server shrinks it to fit WhatsApp.

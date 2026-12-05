@@ -14,6 +14,8 @@ export type TenantSettings = {
   /** Backlog #26: delivery window in days, 1-14, min <= max. */
   deliveryDaysMin: number;
   deliveryDaysMax: number;
+  /** Backlog #41: percent off for subscriptions, 0-50. */
+  subscriptionDiscountPercent: number;
   /** Backlog #29: an order form banner is set (the image itself comes from getOrderFormImage). */
   hasOrderFormImage: boolean;
 };
@@ -37,6 +39,7 @@ export async function getTenantSettings(db: Db, tenantId: string, today?: string
       farmClosedUntil: tenants.farmClosedUntil,
       deliveryDaysMin: tenants.deliveryDaysMin,
       deliveryDaysMax: tenants.deliveryDaysMax,
+      subscriptionDiscountPercent: tenants.subscriptionDiscountPercent,
       hasOrderFormImage: sql<boolean>`${tenants.orderFormImage} is not null`,
     })
     .from(tenants)
@@ -77,6 +80,7 @@ export async function updateTenantSettings(
   if (patch.farmClosed === false) set.farmClosedUntil = null; // opening clears the date
   if (patch.deliveryDaysMin !== undefined) set.deliveryDaysMin = patch.deliveryDaysMin;
   if (patch.deliveryDaysMax !== undefined) set.deliveryDaysMax = patch.deliveryDaysMax;
+  if (patch.subscriptionDiscountPercent !== undefined) set.subscriptionDiscountPercent = patch.subscriptionDiscountPercent;
   if (Object.keys(set).length > 0) {
     const rows = await db.update(tenants).set({ ...set, updatedAt: new Date() }).where(eq(tenants.id, tenantId)).returning({ id: tenants.id });
     if (rows.length === 0) throw new Error(`Tenant settings not found: ${tenantId}`);

@@ -1,7 +1,7 @@
 import type { Env } from '../../config/env.js';
 import type { Product } from '../../catalog/catalog-repo.js';
 import type { Address } from '../../customers/customer-repo.js';
-import { formatPaise } from '../../domain/money.js';
+import { formatPaise, subscriptionUnitPaise } from '../../domain/money.js';
 import type { TenantConfig } from '../../tenants/types.js';
 
 export const MAX_PRODUCT_SLOTS = 8;
@@ -9,10 +9,11 @@ const FLOW_JSON_VERSION = '7.3';
 const REQUEST_TIMEOUT_MS = 10_000;
 
 const slots = Array.from({ length: MAX_PRODUCT_SLOTS }, (_, i) => i + 1);
-const PREFILL_KEYS = ['name', 'line1', 'landmark', 'pincode', 'phone'] as const;
+const PREFILL_KEYS = ['name', 'line1', 'apartment', 'landmark', 'pincode', 'phone'] as const;
 const PREFILL_EXAMPLES: Record<(typeof PREFILL_KEYS)[number], string> = {
   name: 'Example',
   line1: 'Example',
+  apartment: 'Example',
   landmark: 'Example',
   pincode: '560034',
   phone: '9876543210',
@@ -76,7 +77,8 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
         // Meta caps the Dropdown label at 20 characters, so the full product label ("name — price")
         // is shown in a TextBody and the Dropdown gets a short static label.
         ...slots.flatMap((i) => [
-          { type: 'TextBody', text: `\${data.label_${i}}`, visible: `\${data.show_${i}}` },
+          // markdown: a subscription discount strikes the list price (backlog #41).
+          { type: 'TextBody', text: `\${data.label_${i}}`, markdown: true, visible: `\${data.show_${i}}` },
           {
             type: 'Dropdown',
             name: `qty_${i}`,
@@ -172,6 +174,16 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
           'init-value': '${data.prefill_line1}',
         },
         {
+          // Backlog #40: shown in its own column on the dashboard's orders page.
+          type: 'TextInput',
+          name: 'apartment',
+          label: 'Apartment / building', // Meta caps TextInput labels at 20 characters
+          'helper-text': 'Optional',
+          'input-type': 'text',
+          required: false,
+          'init-value': '${data.prefill_apartment}',
+        },
+        {
           type: 'TextInput',
           name: 'landmark',
           label: 'Landmark (optional)',
@@ -220,6 +232,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
               ...Object.fromEntries(slots.map((i) => [`qty_${i}`, `\${data.qty_${i}}`])),
               name: '${form.name}',
               line1: '${form.line1}',
+              apartment: '${form.apartment}',
               landmark: '${form.landmark}',
               pincode: '${form.pincode}',
               phone: '${form.phone}',
@@ -238,7 +251,7 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
 export function orderFlowData(
   products: Product[],
   prefill: Address | null,
-  opts: { askPhone?: boolean; banner?: string | null } = {},
+  opts: { askPhone?: boolean; banner?: string | null; subscriptionDiscount?: number } = {},
 ): { data: Record<string, string | boolean>; slotMap: Record<string, string> } {
   if (products.length > MAX_PRODUCT_SLOTS)
     throw new Error(`Order flow supports at most ${MAX_PRODUCT_SLOTS} active products (got ${products.length})`);
@@ -247,7 +260,10 @@ export function orderFlowData(
   for (const i of slots) {
     const p = products[i - 1];
     if (p) {
-      data[`label_${i}`] = `${p.name} — ${formatPaise(p.pricePaise)}`;
+      const d = opts.subscriptionDiscount ?? 0;
+      const unit = subscriptionUnitPaise(p.pricePaise, d);
+      // Flow markdown (not WhatsApp chat style): ~~struck~~ list price, **bold** subscription price.
+      data[`label_${i}`] = unit < p.pricePaise ? `${p.name} — ~~${formatPaise(p.pricePaise)}~~ **${formatPaise(unit)}**` : `${p.name} — ${formatPaise(p.pricePaise)}`;
       data[`show_${i}`] = true;
       slotMap[String(i)] = p.id;
     } else {
@@ -258,6 +274,7 @@ export function orderFlowData(
   }
   data.prefill_name = prefill?.name ?? '';
   data.prefill_line1 = prefill?.line1 ?? '';
+  data.prefill_apartment = prefill?.apartment ?? '';
   data.prefill_landmark = prefill?.landmark ?? '';
   data.prefill_pincode = prefill?.pincode ?? '';
   data.prefill_phone = prefill?.phone ?? '';

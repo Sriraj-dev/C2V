@@ -1,0 +1,1 @@
+ALTER TABLE "tenants" ADD COLUMN "subscription_discount_percent" smallint DEFAULT 0 NOT NULL;

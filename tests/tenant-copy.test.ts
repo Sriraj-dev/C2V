@@ -36,6 +36,12 @@ describe('nutrifarm copy', () => {
     ];
     for (const o of outs) expect(o.trim().length).toBeGreaterThan(0);
   });
+  it('subscribe descriptions mention the discount only when there is one (backlog #41)', () => {
+    expect(c.menuRows(0).subscribe).toBe('Regular deliveries, never run out');
+    expect(c.menuRows(10).subscribe).toBe('Regular deliveries, save 10%');
+    expect(c.conversational(10).commands.find((x) => x.action === 'subscribe')!.description).toBe('Regular deliveries, save 10%');
+    expect(c.conversational(0).commands.find((x) => x.action === 'subscribe')!.description).toBe('Regular deliveries, never run out');
+  });
   it('farm closed says when it reopens (backlog #37)', () => {
     expect(c.farmClosed()).toBe("🙏 *Sorry, our farm is currently closed.*\n\nWe're not taking orders right now. Please try again later.");
     expect(c.farmClosed('Mon, 4 Jan')).toBe("🙏 *Sorry, our farm is currently closed.*\n\nWe're not taking orders right now. We'll be back on *Mon, 4 Jan*.");

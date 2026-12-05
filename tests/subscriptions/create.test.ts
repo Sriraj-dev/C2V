@@ -52,6 +52,18 @@ async function setup(customer: Partial<typeof customers.$inferInsert> = { waId: 
 }
 
 describe('onSubscribeFlowSubmit', () => {
+  it('a subscription discount lowers the per-delivery amount and the summary (backlog #41)', async () => {
+    await db.update(tenants).set({ subscriptionDiscountPercent: 10 });
+    const { c, slotMap } = await setup();
+    await onSubscribeFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, qty_1: '2', qty_2: '1', apartment: ' Prestige Lakeside ' }));
+    const [s] = await db.select().from(subscriptions);
+    expect(s!.perDeliveryTotalPaise).toBe(2 * 8100 + 37800 + 3000);
+    expect(s!.address).toMatchObject({ apartment: 'Prestige Lakeside' });
+    const body = (wa.sent[0]!.message as any).interactive.body.text as string;
+    expect(body).toContain('• 6 pack × 2 — ₹162');
+    expect(body).toContain('₹570* per delivery');
+  });
+
   it('saves a pending subscription with items, creates the mandate and sends the AutoPay button', async () => {
     const { c, slotMap, p6, p30 } = await setup();
     await onSubscribeFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, qty_1: '2', qty_2: '1' }));

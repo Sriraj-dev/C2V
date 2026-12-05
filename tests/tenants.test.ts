@@ -35,7 +35,7 @@ describe('getTenantSettings', () => {
     const db = await createTestDb();
     await seedTenantRow(db, 'test', { supportPhone: '919999999999', welcomeImageUrl: null, deliveryFeePaise: 1500, minOrderPaise: 5000 });
     expect(await getTenantSettings(db, 'test')).toEqual({
-      supportPhone: '919999999999', welcomeImageUrl: null, deliveryFeePaise: 1500, minOrderPaise: 5000, farmClosed: false, farmClosedUntil: null, hasOrderFormImage: false, deliveryDaysMin: 3, deliveryDaysMax: 4,
+      supportPhone: '919999999999', welcomeImageUrl: null, deliveryFeePaise: 1500, minOrderPaise: 5000, farmClosed: false, farmClosedUntil: null, hasOrderFormImage: false, deliveryDaysMin: 3, deliveryDaysMax: 4, subscriptionDiscountPercent: 0,
     });
   });
   it('returns null supportPhone when column is null', async () => {

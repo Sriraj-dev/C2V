@@ -159,6 +159,7 @@ if (values.via === 'bot' && values['flow-id']) tenant = { ...tenant, flows: { ..
 function withDraftMode(inner: WhatsAppSender): WhatsAppSender {
   return {
     markRead: (t, id, o) => inner.markRead(t, id, o),
+    setCommands: (t, o) => inner.setCommands(t, o),
     send: (t, recipient, message, o) => {
       const params = (message as { interactive?: { type?: string; action?: { parameters?: Record<string, unknown> } } })
         .interactive;

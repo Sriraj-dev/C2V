@@ -11,3 +11,9 @@ export function formatPaise(p: number): string {
   const body = paise === 0 ? grouped : `${grouped}.${String(paise).padStart(2, '0')}`;
   return `${p < 0 ? '-' : ''}₹${body}`;
 }
+
+/** Backlog #41: a subscription unit price after the vendor's discount, rounded to the nearest rupee (0 % = list price). */
+export function subscriptionUnitPaise(pricePaise: number, discountPercent: number): number {
+  if (!discountPercent) return pricePaise;
+  return Math.round((pricePaise * (100 - discountPercent)) / 100 / 100) * 100;
+}

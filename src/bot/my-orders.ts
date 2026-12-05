@@ -6,7 +6,7 @@ import { products, subscriptionItems, subscriptions } from '../db/schema.js';
 import type { AppDeps } from '../deps.js';
 import { addDays, formatDeliveryDate, frequencyLabel, istToday } from '../domain/delivery-date.js';
 import { expectedDeliveryAround } from '../domain/delivery-window.js';
-import { formatPaise } from '../domain/money.js';
+import { formatPaise, subscriptionUnitPaise } from '../domain/money.js';
 import { listRecentOrders } from '../orders/order-repo.js';
 import { getTenantSettings } from '../tenants/settings-repo.js';
 import type { TenantConfig } from '../tenants/types.js';
@@ -56,7 +56,7 @@ export async function sendMyOrders(deps: AppDeps, tenant: TenantConfig, customer
     .limit(5);
 
   const subRows: { perDelivery: string; frequency: string; nextDelivery: string | null }[] = [];
-  const { deliveryFeePaise, deliveryDaysMax } = await getTenantSettings(db, tenant.id);
+  const { deliveryFeePaise, deliveryDaysMax, subscriptionDiscountPercent } = await getTenantSettings(db, tenant.id);
   if (subs.length) {
     // Subscription items store no unit price, so the current product price is used (inactive products
     // are priced on purpose: current-price ruling).
@@ -66,7 +66,7 @@ export async function sendMyOrders(deps: AppDeps, tenant: TenantConfig, customer
       .innerJoin(products, eq(products.id, subscriptionItems.productId))
       .where(inArray(subscriptionItems.subscriptionId, subs.map((s) => s.id)));
     for (const s of subs) {
-      const sum = items.filter((i) => i.subscriptionId === s.id).reduce((a, i) => a + i.quantity * i.pricePaise, 0);
+      const sum = items.filter((i) => i.subscriptionId === s.id).reduce((a, i) => a + i.quantity * subscriptionUnitPaise(i.pricePaise, subscriptionDiscountPercent), 0);
       subRows.push({
         perDelivery: formatPaise(sum + deliveryFeePaise),
         frequency: frequencyLabel(s.frequency),

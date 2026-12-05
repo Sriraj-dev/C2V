@@ -66,6 +66,9 @@ describe('GET /admin/subscriptions/:id', () => {
     const { subscription } = await res.json();
     expect(subscription).toMatchObject({ id: s.id, status: 'active', nextOrderDate: null });
     expect(subscription.items).toEqual([{ productId: expect.any(String), name: '12 pack', quantity: 1, unitPricePaise: 16800, active: true }]);
+    // Backlog #41: items show the subscription price after the vendor's discount.
+    await t.db.update((await import('../../src/db/schema.js')).tenants).set({ subscriptionDiscountPercent: 10 });
+    expect((await (await get(`/subscriptions/${s.id}`)).json()).subscription.items[0].unitPricePaise).toBe(15100);
     expect(subscription.charges).toEqual([
       { id: payment.id, orderDate: '2026-11-23', amountPaise: 16800, status: 'created', orderId: order.id, orderCode: order.orderCode, createdAt: expect.any(String) },
     ]);

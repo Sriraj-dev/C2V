@@ -10,12 +10,12 @@ export const nutrifarm: TenantConfig = {
   wabaId: process.env.NUTRIFARM_WABA_ID || '2269623510570627',
   waTokenEnv: 'NUTRIFARM_WA_TOKEN',
   cashfree: { appIdEnv: 'NUTRIFARM_CF_APP_ID', secretEnv: 'NUTRIFARM_CF_SECRET' },
-  // Flows belong to a WABA; defaults are the published order_v2 / subscribe_v3 (form banner #29; delivery-window wording #26) on the WABA above.
+  // Flows belong to a WABA; defaults are the published order_v3 / subscribe_v4 (apartment field #40; struck-through subscription prices #41) on the WABA above.
   // *_DRAFT=1 sends a Flow in draft mode (only for testing an unpublished Flow).
   flows: {
-    orderFlowId: process.env.NUTRIFARM_ORDER_FLOW_ID || '1007879009065173',
+    orderFlowId: process.env.NUTRIFARM_ORDER_FLOW_ID || '1894920125438852',
     orderFlowDraft: process.env.NUTRIFARM_ORDER_FLOW_DRAFT === '1',
-    subscribeFlowId: process.env.NUTRIFARM_SUBSCRIBE_FLOW_ID || '1807293920497936',
+    subscribeFlowId: process.env.NUTRIFARM_SUBSCRIBE_FLOW_ID || '29766469263036921',
     subscribeFlowDraft: process.env.NUTRIFARM_SUBSCRIBE_FLOW_DRAFT === '1',
   },
   orderCodePrefix: 'NF',

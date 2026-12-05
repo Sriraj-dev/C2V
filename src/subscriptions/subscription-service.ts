@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
+import { subscriptionUnitPaise } from '../domain/money.js';
 import { errInfo } from '../bot/log.js';
 import { textMsg } from '../channels/whatsapp/builders.js';
 import { sendAndLog } from '../channels/whatsapp/sender.js';
@@ -47,8 +48,9 @@ export async function createSubscription(
   customer: Customer,
   i: NewSubscriptionInput,
 ): Promise<CreatedSubscription> {
-  const { deliveryFeePaise } = await getTenantSettings(deps.db, tenant.id);
-  const perDeliveryPaise = i.lines.reduce((s, l) => s + l.product.pricePaise * l.quantity, 0) + deliveryFeePaise;
+  const { deliveryFeePaise, subscriptionDiscountPercent } = await getTenantSettings(deps.db, tenant.id);
+  const perDeliveryPaise =
+    i.lines.reduce((s, l) => s + subscriptionUnitPaise(l.product.pricePaise, subscriptionDiscountPercent) * l.quantity, 0) + deliveryFeePaise;
   const authToken = randomBytes(32).toString('base64url');
 
   const sub = await deps.db.transaction(async (tx) => {

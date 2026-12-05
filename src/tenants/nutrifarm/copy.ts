@@ -9,14 +9,17 @@ const joinAnd = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, 
 const toCancel = (canCall: boolean) =>
   canCall ? 'To cancel it, please give us a call using the button below.' : 'To cancel it, please tap *Help* in the menu.';
 
+/** Backlog #41: the Subscribe description shows the vendor's subscription discount when there is one. */
+const subscribeLine = (d: number) => (d > 0 ? `Regular deliveries, save ${d}%` : 'Regular deliveries, never run out');
+
 export const nutrifarmCopy: TenantCopy = {
   welcome: (name) => `👋 Hi${name ? ` ${name}` : ''}, welcome to *Organic Nutri Farm*!\n\nFarm-fresh eggs, delivered to your door 🚚`,
   help: (o) =>
     `We're happy to help with your orders, payments or deliveries.${o.canCall ? '\n\nTap *Call the farm* below to talk to us.' : ''}`,
   menuPrompt: () => 'What would you like to do today?\n\n💡 Tip: type */* anytime to see these options.',
-  menuRows: () => ({
+  menuRows: (d = 0) => ({
     order: 'Pick packs and get them delivered',
-    subscribe: 'Regular deliveries, never run out',
+    subscribe: subscribeLine(d),
     myOrders: 'Track your orders and subscriptions',
     help: 'Talk to the farm',
   }),
@@ -29,10 +32,10 @@ export const nutrifarmCopy: TenantCopy = {
     subscriptionSummary: { header: '🔁 Your subscription', footer: "We'll message you a day before each payment" },
   }),
   callButton: () => '📞 Call us',
-  conversational: () => ({
+  conversational: (d = 0) => ({
     commands: [
       { command: 'Order', description: 'Pick packs and get them delivered', action: 'order' },
-      { command: 'Subscribe', description: 'Regular deliveries, never run out', action: 'subscribe' },
+      { command: 'Subscribe', description: subscribeLine(d), action: 'subscribe' },
       { command: 'MyOrders', description: 'Track your orders and subscriptions', action: 'my_orders' },
       { command: 'Help', description: 'Talk to the farm', action: 'help' },
     ],

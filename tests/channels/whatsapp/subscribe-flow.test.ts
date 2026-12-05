@@ -43,12 +43,21 @@ describe('buildSubscribeFlowJson', () => {
 
   it('DETAILS has the address fields and a required email, and completes with frequency and email', () => {
     const names = details.layout.children.filter((c: any) => c.name).map((c: any) => c.name);
-    expect(names).toEqual(['name', 'line1', 'landmark', 'pincode', 'phone', 'email']);
+    expect(names).toEqual(['name', 'line1', 'apartment', 'landmark', 'pincode', 'phone', 'email']);
     expect(child(details, (c) => c.name === 'email')).toMatchObject({ 'input-type': 'email', required: true, 'init-value': '${data.prefill_email}' });
     expect(child(details, (c) => c.name === 'phone').visible).toBe('${data.ask_phone}');
     const done = footer(details)['on-click-action'];
     expect(done.name).toBe('complete');
     expect(done.payload).toMatchObject({ frequency: '${data.frequency}', email: '${form.email}', pincode: '${form.pincode}', qty_1: '${data.qty_1}' });
+  });
+
+  it('apartment is optional, prefilled and submitted (backlog #40)', () => {
+    expect(child(details, (c) => c.name === 'apartment')).toMatchObject({ label: 'Apartment / building', 'helper-text': 'Optional', required: false, 'init-value': '${data.prefill_apartment}' });
+    expect(footer(details)['on-click-action'].payload.apartment).toBe('${form.apartment}');
+  });
+
+  it('product labels render markdown so a discount can strike the old price (backlog #41)', () => {
+    expect(child(products, (c) => c.text === '${data.label_1}')).toMatchObject({ type: 'TextBody', markdown: true });
   });
 
   it('every ${data.x} reference on a screen is declared in that screen data', () => {

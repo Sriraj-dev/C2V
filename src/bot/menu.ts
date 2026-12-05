@@ -27,7 +27,7 @@ export async function sendMenu(deps: AppDeps, tenant: TenantConfig, customer: Cu
     }
   }
   const body = imageSent ? copy.menuPrompt() : `${welcome}\n\n${copy.menuPrompt()}`;
-  const rows = copy.menuRows();
+  const rows = copy.menuRows(settings.subscriptionDiscountPercent);
   await sendAndLog(
     deps,
     tenant,

@@ -30,7 +30,7 @@ describe('/admin/settings', () => {
     const res = await t.app.request('/admin/settings', { headers: auth.headers });
     expect(res.status).toBe(200);
     const { settings } = (await res.json()) as any;
-    expect(Object.keys(settings).sort()).toEqual(['deliveryDaysMax', 'deliveryDaysMin', 'deliveryFeePaise', 'farmClosed', 'farmClosedUntil', 'hasOrderFormImage', 'minOrderPaise', 'supportPhone', 'welcomeImageUrl']);
+    expect(Object.keys(settings).sort()).toEqual(['deliveryDaysMax', 'deliveryDaysMin', 'deliveryFeePaise', 'farmClosed', 'farmClosedUntil', 'hasOrderFormImage', 'minOrderPaise', 'subscriptionDiscountPercent', 'supportPhone', 'welcomeImageUrl']);
     expect(settings.farmClosed).toBe(false);
     expect(settings).toMatchObject({ deliveryDaysMin: 3, deliveryDaysMax: 4 });
     expect(settings.hasOrderFormImage).toBe(false);
@@ -67,6 +67,19 @@ describe('/admin/settings', () => {
     await t.db.update((await import('../../src/db/schema.js')).tenants).set({ farmClosed: true, farmClosedUntil: '2025-12-31' });
     const after = ((await (await t.app.request('/admin/settings', { headers: auth.headers })).json()) as any).settings;
     expect(after).toMatchObject({ farmClosed: false, farmClosedUntil: null });
+  });
+
+  it('subscription discount: whole percent 0-50, default 0 (backlog #41)', async () => {
+    expect((await getTenantSettings(t.db, 'test')).subscriptionDiscountPercent).toBe(0);
+    expect(((await (await patch({ subscriptionDiscountPercent: 10 })).json()) as any).settings.subscriptionDiscountPercent).toBe(10);
+    for (const bad of [-1, 51, 5.5, '10', null]) expect((await patch({ subscriptionDiscountPercent: bad })).status).toBe(400);
+    // Changing it refreshes the /Subscribe description on the number; other fields don't.
+    expect(t.wa.commandsSet).toEqual([10]);
+    await patch({ subscriptionDiscountPercent: 10 });
+    await patch({ minOrderPaise: 100 });
+    expect(t.wa.commandsSet).toEqual([10]);
+    t.wa.failNextCommands = new Error('meta down');
+    expect((await patch({ subscriptionDiscountPercent: 5 })).status).toBe(200); // best effort
   });
 
   it('delivery window: 1-14 whole days, min not above max (backlog #26)', async () => {

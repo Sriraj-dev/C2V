@@ -1,4 +1,6 @@
 import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
+import { subscriptionUnitPaise } from '../../domain/money.js';
+import { getTenantSettings } from '../../tenants/settings-repo.js';
 import type { Db } from '../../db/client.js';
 import { customers, orders, payments, products, subscriptionItems, subscriptions, type Address, type SubscriptionRow } from '../../db/schema.js';
 import { orderPhone } from '../orders/views.js';
@@ -86,9 +88,11 @@ export async function getSubscriptionDetail(db: Db, tenantId: string, id: string
       .where(and(eq(payments.tenantId, tenantId), eq(payments.subscriptionId, id), eq(payments.kind, 'subscription_charge')))
       .orderBy(desc(payments.forDeliveryDate), desc(payments.createdAt)),
   ]);
+  // Backlog #41: the subscription price after the vendor's discount (what the next charge uses).
+  const { subscriptionDiscountPercent } = await getTenantSettings(db, tenantId);
   return {
     ...view!,
-    items,
+    items: items.map((it) => ({ ...it, unitPricePaise: subscriptionUnitPaise(it.unitPricePaise, subscriptionDiscountPercent) })),
     charges: charges.map(({ p, orderCode }) => ({
       id: p.id,
       orderDate: p.forDeliveryDate,

@@ -9,7 +9,7 @@ import { customers, orderItems, orders, payments, products, subscriptionItems, s
 import type { AppDeps } from '../deps.js';
 import { addDays, formatDeliveryDate, istToday } from '../domain/delivery-date.js';
 import { deliverBy, expectedDeliveryAround, nextOrderAfterNoDelivery, windowText } from '../domain/delivery-window.js';
-import { formatPaise } from '../domain/money.js';
+import { formatPaise, subscriptionUnitPaise } from '../domain/money.js';
 import { createOrder } from '../orders/order-service.js';
 import { getTenantSettings } from '../tenants/settings-repo.js';
 import type { TenantConfig } from '../tenants/types.js';
@@ -145,6 +145,7 @@ export async function raiseNextCharge(
   const [customer] = await deps.db.select().from(customers).where(eq(customers.id, sub.customerId)).limit(1);
   if (!customer) throw new Error('subscription customer not found');
 
+  const unitOf = (p: { pricePaise: number }) => subscriptionUnitPaise(p.pricePaise, settings.subscriptionDiscountPercent);
   // UPI AutoPay needs a day's notice before the debit: always charge tomorrow.
   const chargeDay = addDays(today, 1);
   const paymentId = randomUUID();
@@ -159,8 +160,9 @@ export async function raiseNextCharge(
         source: 'subscription',
         subscriptionId: sub.id,
         deliveryDate: deliverBy(today, settings.deliveryDaysMax), // the farm works from the order day
+        unitPrices: Object.fromEntries(lines.map((l) => [l.product.id, unitOf(l.product)])), // backlog #41
       });
-      const chargeItems: ChargeItem[] = lines.map((l) => ({ productId: l.product.id, name: l.product.name, unitPricePaise: l.product.pricePaise, quantity: l.quantity }));
+      const chargeItems: ChargeItem[] = lines.map((l) => ({ productId: l.product.id, name: l.product.name, unitPricePaise: unitOf(l.product), quantity: l.quantity }));
       await tx.insert(payments).values({
         id: paymentId,
         tenantId: tenant.id,

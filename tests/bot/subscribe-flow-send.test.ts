@@ -46,6 +46,13 @@ describe('sendSubscribeFlow', () => {
     expect((wa.sent[0]!.message as any).interactive.body.text).toBe(tenant.copy.subscribeFlowIntro() + FOOTER_GAP);
   });
 
+  it('with a subscription discount the label strikes the list price (backlog #41)', async () => {
+    await db.update((await import('../../src/db/schema.js')).tenants).set({ subscriptionDiscountPercent: 10 });
+    await seedProduct(db, 'test', { name: 'White Eggs – 6 pack', pricePaise: 9000, sortOrder: 1 });
+    await sendSubscribeFlow(deps, testTenant(), await seedCustomer(db, 'test', { waId: '919811112222' }));
+    expect(params().flow_action_payload.data.label_1).toBe('White Eggs – 6 pack — ~~₹90~~ **₹81**');
+  });
+
   it('a BSUID-only customer is asked for a phone; no email → empty prefill', async () => {
     await seedProduct(db, 'test');
     const customer = await seedCustomer(db, 'test', { waId: null, waKey: 'bsuid-1', bsuid: 'bsuid-1' } as any);

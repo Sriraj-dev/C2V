@@ -13,6 +13,15 @@ ships them.
 (Items 2-8 of 2026-12-05 are built on the dashboard's `feat/vendor-dashboard` branch; see Done.)
    Item 1 also includes renaming the filter labels "Delivery date / from / to" to "Deliver by" (backlog #26).
 
+3. **Deliver-by urgency on the orders page (backlog #39, dashboard only).** Next to each order's Deliver by date:
+   red "Overdue" when the date is before today (IST) and the order isn't delivered/cancelled; amber "Today" /
+   "Tomorrow"; nothing for later dates. Same look as the partner page's overdue mark.
+4. **Apartment column on the orders page (backlog #40).** New column next to Pincode showing `address.apartment`
+   (new optional form field; older orders show "—"). Truncate long values with the full text on hover.
+5. **Subscription discount setting (backlog #41).** Settings: "Subscription discount" number input 0-50 with a "%"
+   suffix, `PATCH /admin/settings { subscriptionDiscountPercent }`. Help text: "Subscribers pay this much less per
+   pack. Shown in the subscribe form and the WhatsApp menu. 0 = no discount." Subscription detail items already
+   come back at the discounted price.
 2. **Farm closed until a date (backlog #37).** In the Farm status card, when the switch is on, an optional "Closed
    until" date picker (today or later; inclusive: the farm opens the next day). `PATCH /admin/settings
    { farmClosedUntil: 'YYYY-MM-DD' | null }` (also together with `farmClosed: true`). Show "Opens again on <next

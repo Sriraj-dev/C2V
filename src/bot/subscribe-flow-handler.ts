@@ -7,7 +7,7 @@ import { saveDefaultAddress, saveEmail, type Customer } from '../customers/custo
 import type { AppDeps } from '../deps.js';
 import { frequencyLabel, type Frequency } from '../domain/delivery-date.js';
 import { windowText } from '../domain/delivery-window.js';
-import { formatPaise } from '../domain/money.js';
+import { formatPaise, subscriptionUnitPaise } from '../domain/money.js';
 import { parseOrderSubmission } from '../orders/order-service.js';
 import { normalizeIndianPhone } from '../payments/cashfree/client.js';
 import { createSubscription } from '../subscriptions/subscription-service.js';
@@ -38,7 +38,8 @@ export async function sendSubscribeFlow(deps: AppDeps, tenant: TenantConfig, cus
   try {
     const saved = customer.defaultAddress ?? null;
     const prefill = saved ?? (customer.profileName ? { name: customer.profileName, line1: '', pincode: '' } : null);
-    flowData = orderFlowData(products, prefill, { askPhone: !customer.waId, banner });
+    const { subscriptionDiscountPercent } = await getTenantSettings(deps.db, tenant.id);
+    flowData = orderFlowData(products, prefill, { askPhone: !customer.waId, banner, subscriptionDiscount: subscriptionDiscountPercent });
   } catch (err) {
     deps.log.error({ tenantId: tenant.id, count: products.length, err: errInfo(err) }, 'cannot build subscribe flow data; sending menu instead');
     return sendMenu(deps, tenant, customer);
@@ -111,7 +112,8 @@ export async function onSubscribeFlowSubmit(
     phone = asked;
   }
   const settings = await getTenantSettings(deps.db, tenant.id);
-  const subtotal = parsed.lines.reduce((s, l) => s + l.product.pricePaise * l.quantity, 0);
+  const unit = (p: { pricePaise: number }) => subscriptionUnitPaise(p.pricePaise, settings.subscriptionDiscountPercent);
+  const subtotal = parsed.lines.reduce((s, l) => s + unit(l.product) * l.quantity, 0);
   if (subtotal < settings.minOrderPaise) {
     return reply(deps, tenant, customer, copy.belowMinimum(formatPaise(settings.minOrderPaise)));
   }
@@ -135,7 +137,7 @@ export async function onSubscribeFlowSubmit(
     return reply(deps, tenant, customer, copy.genericError());
   }
   const body = copy.subscriptionSummary({
-    lines: parsed.lines.map((l) => ({ name: l.product.name, qty: l.quantity, lineTotal: formatPaise(l.product.pricePaise * l.quantity) })),
+    lines: parsed.lines.map((l) => ({ name: l.product.name, qty: l.quantity, lineTotal: formatPaise(unit(l.product) * l.quantity) })),
     perDelivery: formatPaise(created.perDeliveryPaise),
     frequency: frequencyLabel(frequency),
     window: windowText(settings.deliveryDaysMin, settings.deliveryDaysMax),

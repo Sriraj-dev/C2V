@@ -17,7 +17,8 @@ import {
 } from 'drizzle-orm/pg-core';
 
 /** `phone` (10-digit Indian mobile) is only stored for customers without a WhatsApp phone (BSUID-only). */
-export type Address = { name: string; line1: string; landmark?: string; pincode: string; phone?: string };
+/** `apartment`: optional apartment / building name from the form (backlog #40). */
+export type Address = { name: string; line1: string; apartment?: string; landmark?: string; pincode: string; phone?: string };
 /** `pincode`: the delivery pincode the pin was shared for (backlog #23); absent on pins saved before 2026-12-04. */
 export type GeoLocation = { lat: number; lng: number; pincode?: string };
 export type ChargeItem = {
@@ -78,6 +79,8 @@ export const tenants = pgTable('tenants', {
   /** Backlog #26: customers are told "within min–max days"; deliver-by = order day + max. */
   deliveryDaysMin: smallint('delivery_days_min').notNull().default(3),
   deliveryDaysMax: smallint('delivery_days_max').notNull().default(4),
+  /** Backlog #41: percent off product prices for subscriptions, 0-50 (0 = none). */
+  subscriptionDiscountPercent: smallint('subscription_discount_percent').notNull().default(0),
   /** Order/Subscribe form banner (backlog #29): a small JPEG as base64, already shrunk to fit WhatsApp; null = no banner. */
   orderFormImage: text('order_form_image'),
   createdAt: createdAt(),

@@ -1,4 +1,5 @@
 import type { Db } from '../../db/client.js';
+import { setConversational } from './conversational.js';
 import type { Env } from '../../config/env.js';
 import type { Customer } from '../../customers/customer-repo.js';
 import { recipientOf } from '../../customers/customer-repo.js';
@@ -17,6 +18,8 @@ export interface WhatsAppSender {
   ): Promise<{ waMessageId: string }>;
   /** Blue ticks for an inbound message; `typing` also shows the typing indicator (auto-dismissed after 25s). */
   markRead(tenant: TenantConfig, waMessageId: string, opts?: { typing?: boolean }): Promise<void>;
+  /** Sets the number's slash commands and icebreakers from the tenant copy (backlog #41: the discount is in /Subscribe). */
+  setCommands(tenant: TenantConfig, opts: { subscribeDiscount: number }): Promise<void>;
 }
 
 export class WhatsAppSendError extends Error {
@@ -66,6 +69,10 @@ export class GraphWhatsAppSender implements WhatsAppSender {
     const id = json.messages?.[0]?.id;
     if (!id) throw new WhatsAppSendError(200, undefined, 'response had no message id', undefined);
     return { waMessageId: id };
+  }
+
+  async setCommands(tenant: TenantConfig, opts: { subscribeDiscount: number }): Promise<void> {
+    await setConversational(this.env, tenant, this.fetchImpl, opts.subscribeDiscount);
   }
 
   async markRead(tenant: TenantConfig, waMessageId: string, opts: { typing?: boolean } = {}): Promise<void> {

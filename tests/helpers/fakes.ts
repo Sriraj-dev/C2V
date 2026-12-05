@@ -34,6 +34,18 @@ export class FakeWhatsAppSender implements WhatsAppSender {
     return { waMessageId: `wamid.fake.${++this.n}` };
   }
 
+  /** Subscription discounts the number's slash commands were set with (backlog #41). */
+  commandsSet: number[] = [];
+  failNextCommands: Error | undefined;
+  async setCommands(_tenant: TenantConfig, opts: { subscribeDiscount: number }): Promise<void> {
+    if (this.failNextCommands) {
+      const e = this.failNextCommands;
+      this.failNextCommands = undefined;
+      throw e;
+    }
+    this.commandsSet.push(opts.subscribeDiscount);
+  }
+
   async markRead(_tenant: TenantConfig, waMessageId: string, opts?: { typing?: boolean }): Promise<void> {
     this.reads.push({ waMessageId, typing: opts?.typing ?? false });
   }
