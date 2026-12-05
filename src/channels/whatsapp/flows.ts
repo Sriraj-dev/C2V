@@ -241,8 +241,15 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
   // Meta: a Footer inside an If must be in both branches, and none outside it. Validated as a draft 2026-12-05.
   function orderAddressChildren() {
     return [
-      { type: 'OptIn', name: 'pickup', label: 'Pick up from store (no delivery fee)', visible: '${data.has_pickup}' },
       nameInput(),
+      // WhatsApp draws the tick box's own label in grey, so a normal-colour line above it makes the option visible.
+      {
+        type: 'TextBody',
+        markdown: true,
+        text: '🏬 *Prefer to collect it?* You can pick up your order from our store, with no delivery fee.',
+        visible: '${data.has_pickup}',
+      },
+      { type: 'OptIn', name: 'pickup', label: 'Opt to pick up from store (no delivery fee)', visible: '${data.has_pickup}' },
       phoneInput(),
       {
         type: 'If',

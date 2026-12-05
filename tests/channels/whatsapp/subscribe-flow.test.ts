@@ -73,7 +73,10 @@ describe('buildSubscribeFlowJson', () => {
     expect(JSON.stringify(json)).not.toContain('pickup');
     const addr = (buildOrderFlowJson() as any).screens.find((s: any) => s.id === 'ADDRESS');
     const kids = addr.layout.children;
-    expect(kids[0]).toMatchObject({ type: 'OptIn', name: 'pickup', visible: '${data.has_pickup}' });
+    // After the name; a normal-colour line above the tick box, since WhatsApp greys out the tick box's own label.
+    expect(kids.slice(0, 3).map((c: any) => c.name ?? c.type)).toEqual(['name', 'TextBody', 'pickup']);
+    expect(kids[1]).toMatchObject({ markdown: true, text: '🏬 *Prefer to collect it?* You can pick up your order from our store, with no delivery fee.', visible: '${data.has_pickup}' });
+    expect(kids[2]).toMatchObject({ type: 'OptIn', label: 'Opt to pick up from store (no delivery fee)', visible: '${data.has_pickup}' });
     const branch = kids.find((c: any) => c.type === 'If');
     expect(branch.condition).toBe('${form.pickup}');
     expect(branch.then.map((c: any) => c.name ?? c.type)).toEqual(['store', 'TextBody', 'Footer']);
