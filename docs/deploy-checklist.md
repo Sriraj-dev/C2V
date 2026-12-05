@@ -13,7 +13,10 @@ display name, Flows, templates, slash menu and icebreakers are already live on t
 - Daily job `subscription-charges` created (09:00 IST).
 - Dashboard deployed on Vercel: **`https://c2v-admin-dashboard.vercel.app`** (`C2V_API_URL` and `PUBLIC_APP_URL` set;
   both must be full `https://` URLs, and Vercel needs a redeploy after any env change).
-- Not done yet: switch the WhatsApp number's webhook, Cashfree production keys + subscriptions webhook.
+- 2026-12-06: redeployed as revision `c2v-bot-00004` with all of #37-#42 and the form IDs `order_v7` / `subscribe_v6`.
+- Database: staying on the current Supabase database (no move to a client database); migrations up to 0018 are applied.
+- Not done yet: switch the WhatsApp number's webhook (wait for the user's go), Cashfree production keys +
+  subscriptions webhook (Cashfree business verification still pending as of 2026-12-06).
 
 ## Order
 
