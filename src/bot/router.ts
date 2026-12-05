@@ -37,7 +37,7 @@ const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}/ ]+/gu, ' ').
 export function textAction(tenant: TenantConfig, text: string): MenuAction | null {
   const t = plain(text);
   const { commands, iceBreakers } = tenant.copy.conversational();
-  if (t.startsWith('/')) return commands.find((c) => `/${c.command}` === t.split(' ')[0])?.action ?? null;
+  if (t.startsWith('/')) return commands.find((c) => `/${c.command.toLowerCase()}` === t.split(' ')[0])?.action ?? null;
   return iceBreakers.find((i) => plain(i.text) === t)?.action ?? null;
 }
 

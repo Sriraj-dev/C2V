@@ -29,8 +29,8 @@ its own WhatsApp number, products, delivery areas, Cashfree account and orders. 
      is published, it replies "coming soon".
    - **Help**: a button to call the business
 
-   The same four are also in WhatsApp's **slash menu**: typing `/` shows `/order`, `/subscribe`, `/myorders` and
-   `/help`. A customer opening the chat for the first time also sees four tap-to-send **icebreakers**: *Order fresh
+   The same four are also in WhatsApp's **slash menu**: typing `/` shows `/Order`, `/Subscribe`, `/MyOrders` and
+   `/Help` (any capitals work when typed). A customer opening the chat for the first time also sees four tap-to-send **icebreakers**: *Order fresh
    eggs*, *Start a subscription*, *Track my order*, *Talk to the farm*. Each runs the matching menu option.
 2. **Order Eggs** opens an order form inside WhatsApp:
    - Screen 1: choose quantities for each pack (prices shown).

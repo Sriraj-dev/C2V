@@ -31,10 +31,10 @@ export const nutrifarmCopy: TenantCopy = {
   callButton: () => '📞 Call us',
   conversational: () => ({
     commands: [
-      { command: 'order', description: 'Pick packs and get them delivered', action: 'order' },
-      { command: 'subscribe', description: 'Regular deliveries, never run out', action: 'subscribe' },
-      { command: 'myorders', description: 'Track your orders and subscriptions', action: 'my_orders' },
-      { command: 'help', description: 'Talk to the farm', action: 'help' },
+      { command: 'Order', description: 'Pick packs and get them delivered', action: 'order' },
+      { command: 'Subscribe', description: 'Regular deliveries, never run out', action: 'subscribe' },
+      { command: 'MyOrders', description: 'Track your orders and subscriptions', action: 'my_orders' },
+      { command: 'Help', description: 'Talk to the farm', action: 'help' },
     ],
     // No emojis: Meta stores them in icebreakers as a broken character (checked 2026-12-05).
     iceBreakers: [

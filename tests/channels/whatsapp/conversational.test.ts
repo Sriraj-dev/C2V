@@ -20,10 +20,10 @@ describe('conversational components', () => {
     const body = JSON.parse(init!.body as string);
     expect(body.enable_welcome_message).toBe(false);
     expect(body.commands).toEqual([
-      { command_name: 'order', command_description: 'Pick packs and get them delivered' },
-      { command_name: 'subscribe', command_description: 'Regular deliveries, never run out' },
-      { command_name: 'myorders', command_description: 'Track your orders and subscriptions' },
-      { command_name: 'help', command_description: 'Talk to the farm' },
+      { command_name: 'Order', command_description: 'Pick packs and get them delivered' },
+      { command_name: 'Subscribe', command_description: 'Regular deliveries, never run out' },
+      { command_name: 'MyOrders', command_description: 'Track your orders and subscriptions' },
+      { command_name: 'Help', command_description: 'Talk to the farm' },
     ]);
     expect(body.prompts).toEqual(['Order fresh eggs', 'Start a subscription', 'Track my order', 'Talk to the farm']);
   });
