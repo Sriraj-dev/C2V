@@ -13,8 +13,9 @@ ships them.
 (Items 2-8 of 2026-12-05 are built on the dashboard's `feat/vendor-dashboard` branch; see Done.)
    Item 1 also includes renaming the filter labels "Delivery date / from / to" to "Deliver by" (backlog #26).
 
-Not wanted (user, 2026-12-04): a "customer not notified" warning after out-for-delivery / delivered. Keep the vendor UI
-simple; the API's `notified` field can be ignored.
+Not wanted (user, 2026-12-04/05): no new "customer not notified" warnings, and no area names on the partner or
+subscription pages (they already show the customer's typed address). The existing not-notified toast on Delivered
+stays as it is.
 
 ## Coming later (API not built yet)
 
