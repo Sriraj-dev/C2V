@@ -316,6 +316,9 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
   return { version: FLOW_JSON_VERSION, screens: sub ? [productsScreen, frequencyScreen, addressScreen] : [productsScreen, addressScreen] };
 }
 
+/** Struck-through look in plain text: a combining long stroke (U+0336) after every character. */
+const strike = (s: string) => [...s].map((ch) => `${ch}\u0336`).join('');
+
 /** Product k (by sort order) goes to slot k+1; slotMap records slot -> productId for the submit handler. */
 export function orderFlowData(
   products: Product[],
@@ -341,12 +344,13 @@ export function orderFlowData(
       const unit = subscriptionUnitPaise(p.pricePaise, d);
       const image = opts.images?.get(p.id);
       data[`name_${i}`] = p.name.length > PRODUCT_LABEL_MAX ? `${p.name.slice(0, PRODUCT_LABEL_MAX - 1)}…` : p.name;
-      // Option text has no markdown, so a subscription discount (backlog #41) shows the list price in words.
+      // Option text has no markdown, so a subscription discount (backlog #41) strikes the list price with U+0336
+      // after each character (checked in Meta's preview 2026-12-06).
       data[`p_${i}`] = [
         {
           id: String(i),
           title: formatPaise(unit),
-          description: unit < p.pricePaise ? `Was ${formatPaise(p.pricePaise)}, ${d}% off` : 'Tick to add',
+          description: unit < p.pricePaise ? `${strike(formatPaise(p.pricePaise))}  ${d}% OFF` : 'Tick to add',
           ...(image ? { image } : {}),
           'alt-text': p.name,
           'on-select-action': { name: 'update_data', payload: { [`sel_${i}`]: true } },

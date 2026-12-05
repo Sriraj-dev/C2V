@@ -51,7 +51,7 @@ describe('sendSubscribeFlow', () => {
     await db.update((await import('../../src/db/schema.js')).tenants).set({ subscriptionDiscountPercent: 10 });
     await seedProduct(db, 'test', { name: 'White Eggs – 6 pack', pricePaise: 9000, sortOrder: 1 });
     await sendSubscribeFlow(deps, testTenant(), await seedCustomer(db, 'test', { waId: '919811112222' }));
-    expect(params().flow_action_payload.data.p_1[0]).toMatchObject({ title: '₹81', description: 'Was ₹90, 10% off' });
+    expect(params().flow_action_payload.data.p_1[0]).toMatchObject({ title: '₹81', description: '₹\u03369\u03360\u0336  10% OFF' });
   });
 
   it('a BSUID-only customer is asked for a phone; no email → empty prefill', async () => {
