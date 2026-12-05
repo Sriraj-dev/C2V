@@ -29,6 +29,21 @@ export const nutrifarmCopy: TenantCopy = {
     subscriptionSummary: { header: '🔁 Your subscription', footer: "We'll message you a day before each payment" },
   }),
   callButton: () => '📞 Call us',
+  conversational: () => ({
+    commands: [
+      { command: 'order', description: 'Pick packs and get them delivered', action: 'order' },
+      { command: 'subscribe', description: 'Regular deliveries, never run out', action: 'subscribe' },
+      { command: 'myorders', description: 'Track your orders and subscriptions', action: 'my_orders' },
+      { command: 'help', description: 'Talk to the farm', action: 'help' },
+    ],
+    // No emojis: Meta stores them in icebreakers as a broken character (checked 2026-12-05).
+    iceBreakers: [
+      { text: 'Order fresh eggs', action: 'order' },
+      { text: 'Start a subscription', action: 'subscribe' },
+      { text: 'Track my order', action: 'my_orders' },
+      { text: 'Talk to the farm', action: 'help' },
+    ],
+  }),
   orderFlowIntro: (areas) => `Pick your packs and add your delivery address. It takes less than a minute!${weDeliverTo(areas)}`,
   subscribeFlowIntro: () =>
     "Get fresh eggs on a schedule and never run out.\n\n*How it works:*\n1️⃣ Pick your packs\n2️⃣ Choose how often: every week, 2 weeks or 4 weeks\n3️⃣ Approve UPI AutoPay\n\nWe'll message you *a day before* each payment, and you can skip any cycle.",

@@ -25,7 +25,8 @@
     "orders": "tsx --env-file-if-exists=.env.${ENV:-dev} scripts/orders.ts",
     "vendors": "tsx --env-file-if-exists=.env.${ENV:-dev} scripts/vendors.ts",
     "templates:create": "tsx --env-file-if-exists=.env.${ENV:-dev} scripts/templates.ts",
-    "jobs:run": "tsx --env-file-if-exists=.env.${ENV:-dev} scripts/run-jobs.ts"
+    "jobs:run": "tsx --env-file-if-exists=.env.${ENV:-dev} scripts/run-jobs.ts",
+    "conversational:set": "tsx --env-file-if-exists=.env.${ENV:-dev} scripts/conversational.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.8",

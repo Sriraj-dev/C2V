@@ -11,6 +11,9 @@ export interface MessageFrame {
 }
 
 /** All customer-facing text for a tenant. Money and dates are passed in already formatted. */
+/** The four main-menu actions. */
+export type MenuAction = 'order' | 'subscribe' | 'my_orders' | 'help';
+
 export interface TenantCopy {
   welcome(name: string | null): string;
   /** `canCall`: a support phone is set, so the message has a call button. */
@@ -21,6 +24,14 @@ export interface TenantCopy {
   frames(): Record<'menu' | 'help' | 'orderFlow' | 'subscribeFlow' | 'orderSummary' | 'subscriptionSummary', MessageFrame>;
   /** Text of the call button under the late-skip replies (max 20 chars). */
   callButton(): string;
+  /**
+   * WhatsApp slash commands and icebreakers (set on the number with `pnpm conversational:set`). Tapping one sends its
+   * text, which the router maps to the same action as the menu option.
+   */
+  conversational(): {
+    commands: { command: string; description: string; action: MenuAction }[];
+    iceBreakers: { text: string; action: MenuAction }[];
+  };
   /** `areas`: names of the active delivery pincodes (backlog #24); empty → no "We deliver to" line. */
   orderFlowIntro(areas: string[]): string;
   subscribeFlowIntro(): string;

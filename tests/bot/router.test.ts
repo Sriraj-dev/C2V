@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { handleInbound } from '../../src/bot/router.js';
@@ -180,5 +181,48 @@ describe('handleInbound', () => {
       throw new Error('down');
     };
     await expect(handleInbound(deps, tenant, text())).resolves.toBeUndefined();
+  });
+});
+
+describe('slash commands and icebreakers', () => {
+  const kinds = () => wa.sent.map((s) => (s.message.type === 'interactive' ? interactive(s.message).type : s.message.type));
+
+  // With the farm closed, Order and Subscribe reply with the closed message: proof the text reached that action.
+  it.each(['/order', '/subscribe', ' /ORDER ', '🛒 Order fresh eggs', 'start a subscription'])('%s runs Order/Subscribe', async (t) => {
+    await db.update((await import('../../src/db/schema.js')).tenants).set({ farmClosed: true });
+    await handleInbound(deps, tenant, text(t));
+    expect(wa.sent.map((s) => (s.message as any).text?.body)).toEqual([tenant.copy.farmClosed()]);
+  });
+
+  it('/myorders sends My Orders, /help sends Help', async () => {
+    await handleInbound(deps, tenant, text('/myorders'));
+    expect((wa.sent[0]!.message as any).text?.body ?? '').toContain('No orders yet');
+    wa.sent.length = 0;
+    await handleInbound(deps, tenant, text('/help'));
+    expect(JSON.stringify(wa.sent[0]!.message)).toContain("We're happy to help");
+  });
+
+  it('icebreaker texts for My Orders and Help (emoji and case do not matter)', async () => {
+    await handleInbound(deps, tenant, text('track my order'));
+    expect((wa.sent[0]!.message as any).text?.body ?? '').toContain('No orders yet');
+    wa.sent.length = 0;
+    await handleInbound(deps, tenant, text('🙋 Talk to the farm'));
+    expect(JSON.stringify(wa.sent[0]!.message)).toContain("We're happy to help");
+  });
+
+  it('other text and unknown commands still get the menu', async () => {
+    await handleInbound(deps, tenant, text('/foo'));
+    expect(kinds()).toEqual(['image', 'list']);
+  });
+
+  it('copy defines 4 commands and 4 icebreakers within WhatsApp limits', () => {
+    const c = tenant.copy.conversational();
+    expect(c.commands.map((x) => x.command)).toEqual(['order', 'subscribe', 'myorders', 'help']);
+    expect(c.iceBreakers).toHaveLength(4);
+    for (const x of c.commands) {
+      expect(x.command).toMatch(/^[a-z0-9_]{1,32}$/);
+      expect(x.description.length).toBeLessThanOrEqual(256);
+    }
+    for (const x of c.iceBreakers) expect(x.text).toMatch(/^[\x20-\x7e]{1,80}$/); // plain text: Meta breaks emojis here
   });
 });

@@ -6,7 +6,7 @@ import { upsertCustomer, type Customer } from '../customers/customer-repo.js';
 import type { AppDeps } from '../deps.js';
 import { recordInbound } from '../messages/message-store.js';
 import { skipCharge } from '../subscriptions/charge-results.js';
-import type { TenantConfig } from '../tenants/types.js';
+import type { MenuAction, TenantConfig } from '../tenants/types.js';
 import {
   onLocationShared,
   onOrderFlowSubmit,
@@ -30,6 +30,39 @@ async function farmClosedReply(deps: AppDeps, tenant: TenantConfig, customer: Cu
   return true;
 }
 
+/** Letters, digits and spaces only, lower case: so emoji or spacing differences don't stop a match. */
+const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}/ ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+
+/** A slash command ("/order") or an icebreaker text, mapped to its menu action; null for any other text. */
+export function textAction(tenant: TenantConfig, text: string): MenuAction | null {
+  const t = plain(text);
+  const { commands, iceBreakers } = tenant.copy.conversational();
+  if (t.startsWith('/')) return commands.find((c) => `/${c.command}` === t.split(' ')[0])?.action ?? null;
+  return iceBreakers.find((i) => plain(i.text) === t)?.action ?? null;
+}
+
+async function runAction(deps: AppDeps, tenant: TenantConfig, customer: Customer, action: MenuAction): Promise<void> {
+  switch (action) {
+    case 'order':
+      if (await farmClosedReply(deps, tenant, customer)) return;
+      return sendOrderFlow(deps, tenant, customer);
+    case 'subscribe':
+      if (await farmClosedReply(deps, tenant, customer)) return;
+      return sendSubscribeFlow(deps, tenant, customer);
+    case 'my_orders':
+      return sendMyOrders(deps, tenant, customer);
+    case 'help':
+      return sendHelp(deps, tenant, customer);
+  }
+}
+
+const BUTTON_ACTIONS: Record<string, MenuAction> = {
+  [BTN_ORDER]: 'order',
+  [BTN_SUBSCRIBE]: 'subscribe',
+  [BTN_MY_ORDERS]: 'my_orders',
+  [BTN_HELP]: 'help',
+};
+
 async function dispatch(
   deps: AppDeps,
   tenant: TenantConfig,
@@ -39,18 +72,11 @@ async function dispatch(
   if (msg.kind === 'button') {
     // Quick reply on the upcoming-charge template.
     if (msg.replyId.startsWith(SKIP_PREFIX)) return skipCharge(deps, tenant, customer, msg.replyId.slice(SKIP_PREFIX.length));
-    switch (msg.replyId) {
-      case BTN_ORDER:
-        if (await farmClosedReply(deps, tenant, customer)) return;
-        return sendOrderFlow(deps, tenant, customer);
-      case BTN_SUBSCRIBE:
-        if (await farmClosedReply(deps, tenant, customer)) return;
-        return sendSubscribeFlow(deps, tenant, customer);
-      case BTN_MY_ORDERS:
-        return sendMyOrders(deps, tenant, customer);
-      case BTN_HELP:
-        return sendHelp(deps, tenant, customer);
-    }
+    const action = BUTTON_ACTIONS[msg.replyId];
+    if (action) return runAction(deps, tenant, customer, action);
+  } else if (msg.kind === 'text') {
+    const action = textAction(tenant, msg.text);
+    if (action) return runAction(deps, tenant, customer, action);
   } else if (msg.kind === 'flow_submit') {
     // A Flow opened before the farm closed and submitted after: refuse it too.
     if ((msg.flowToken.startsWith('order:') || msg.flowToken.startsWith('subscribe:')) && (await farmClosedReply(deps, tenant, customer))) return;

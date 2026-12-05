@@ -28,15 +28,19 @@ its own WhatsApp number, products, delivery areas, Cashfree account and orders. 
    - **Subscribe**: regular deliveries paid by UPI AutoPay (section 2a). Until the client's Subscribe form
      is published, it replies "coming soon".
    - **Help**: a button to call the business
+
+   The same four are also in WhatsApp's **slash menu**: typing `/` shows `/order`, `/subscribe`, `/myorders` and
+   `/help`. A customer opening the chat for the first time also sees four tap-to-send **icebreakers**: *Order fresh
+   eggs*, *Start a subscription*, *Track my order*, *Talk to the farm*. Each runs the matching menu option.
 2. **Order Eggs** opens an order form inside WhatsApp:
    - Screen 1: choose quantities for each pack (prices shown).
    - Screen 2: name, address, landmark, pincode. Customers who chat without a visible phone number also
      enter a 10-digit mobile number. The address is remembered for next time.
-3. After submitting, the customer gets an **order summary** (items, total, expected delivery date) with a
+3. After submitting, the customer gets an **order summary** (items, total, "Delivery: within 3–4 days") with a
    **Pay ₹X** button. The payment link works for **30 minutes** (UPI, cards, netbanking via Cashfree).
    - Problems are explained right away: no items picked, invalid pincode, area not served yet, below the
      minimum order (NutriFarm: ₹90).
-4. **After paying**: "Payment received, Thank you! Your order *NF-XXXXXX* is confirmed. Delivery on <date>."
+4. **After paying**: "Payment received, Thank you! Your order *NF-XXXXXX* is confirmed. Your eggs will reach you within 3–4 days."
    If the customer has never shared a location, or the saved one was shared for a different pincode than this
    order's address, the bot asks for one (optional) to help the delivery partner. A pin is saved with its pincode,
    so it is only reused for orders to that pincode, and it never moves an open order going to another address.
