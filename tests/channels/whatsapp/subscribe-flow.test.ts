@@ -51,8 +51,10 @@ describe('buildSubscribeFlowJson', () => {
     expect(done.payload).toMatchObject({ frequency: '${data.frequency}', email: '${form.email}', pincode: '${form.pincode}', qty_1: '${data.qty_1}' });
   });
 
-  it('apartment is optional, prefilled and submitted (backlog #40)', () => {
-    expect(child(details, (c) => c.name === 'apartment')).toMatchObject({ label: 'Apartment / building', 'helper-text': 'Optional', required: false, 'init-value': '${data.prefill_apartment}' });
+  it('address is flat no., then apartment + area (both required), then landmark (backlog #40)', () => {
+    expect(child(details, (c) => c.name === 'line1')).toMatchObject({ type: 'TextInput', label: 'Flat / house no.', required: true, 'init-value': '${data.prefill_line1}' });
+    expect(child(details, (c) => c.name === 'apartment')).toMatchObject({ type: 'TextInput', label: 'Apartment, area', required: true, 'init-value': '${data.prefill_apartment}' });
+    expect(child(details, (c) => c.name === 'landmark')).toMatchObject({ required: false });
     expect(footer(details)['on-click-action'].payload.apartment).toBe('${form.apartment}');
   });
 

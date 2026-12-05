@@ -165,22 +165,25 @@ function buildFlowJson(kind: 'order' | 'subscribe'): Record<string, unknown> {
           required: true,
           'init-value': '${data.prefill_name}',
         },
+        // Backlog #40: flat no. + apartment/area (both required), so the dashboard's Apartment column is never empty.
+        // Labels: Meta caps TextInput labels at 20 characters.
         {
-          type: 'TextArea',
+          type: 'TextInput',
           name: 'line1',
-          label: 'Address',
-          'helper-text': 'House no, street, area',
+          label: 'Flat / house no.',
+          'helper-text': 'e.g. B-204, Block C',
+          'input-type': 'text',
           required: true,
           'init-value': '${data.prefill_line1}',
         },
         {
-          // Backlog #40: shown in its own column on the dashboard's orders page.
           type: 'TextInput',
           name: 'apartment',
-          label: 'Apartment / building', // Meta caps TextInput labels at 20 characters
-          'helper-text': 'Optional',
+          label: 'Apartment, area',
+          'helper-text': 'e.g. Prestige Lakeside, Whitefield',
           'input-type': 'text',
-          required: false,
+          'max-chars': 100,
+          required: true,
           'init-value': '${data.prefill_apartment}',
         },
         {

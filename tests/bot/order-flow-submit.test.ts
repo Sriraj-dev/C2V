@@ -39,7 +39,7 @@ function submit(customer: Customer, slotMap: Record<string, string>, response: R
     raw: {},
   };
 }
-const form = { name: 'Asha', line1: '12 MG Rd', landmark: '', pincode: '560035' };
+const form = { name: 'Asha', line1: '12', apartment: 'MG Rd', landmark: '', pincode: '560035' };
 const text = (i = 0) => (wa.sent[i]!.message as any).text.body as string;
 const orderCount = async () => (await db.select().from(orders)).length;
 
@@ -61,7 +61,7 @@ describe('onOrderFlowSubmit', () => {
     expect(o!.deliveryDate).toBe('2026-01-05'); // deliver-by: order day + 4 (spec §11)
     expect(await db.select().from(orderItems)).toHaveLength(2);
     const [saved] = await db.select().from(customers).where(eq(customers.id, c.id));
-    expect(saved!.defaultAddress).toEqual({ name: 'Asha', line1: '12 MG Rd', pincode: '560035' });
+    expect(saved!.defaultAddress).toEqual({ name: 'Asha', line1: '12', apartment: 'MG Rd', pincode: '560035' });
     const i = (wa.sent[0]!.message as any).interactive;
     expect(i.type).toBe('cta_url');
     expect(i.action.parameters.display_text).toBe('Pay ₹600');
@@ -139,7 +139,7 @@ describe('onOrderFlowSubmit', () => {
     }
     expect(wa.sent.map((_, i) => text(i))).toEqual(Array(4).fill(tenant.copy.invalidAddress()));
     expect(await orderCount()).toBe(0);
-    await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, name: 'a'.repeat(80), line1: 'a'.repeat(300), landmark: 'a'.repeat(100), qty_1: '1' }));
+    await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, name: 'a'.repeat(80), line1: 'a'.repeat(300), apartment: 'a'.repeat(100), landmark: 'a'.repeat(100), qty_1: '1' }));
     expect(await orderCount()).toBe(1);
   });
 
@@ -153,12 +153,14 @@ describe('onOrderFlowSubmit', () => {
     expect((await db.select().from(orders))[0]!.deliveryDate).toBe(expected);
   });
 
-  it('keeps the apartment on the order and the saved address; blank is left out (backlog #40)', async () => {
+  it('keeps the apartment on the order; it is required (backlog #40)', async () => {
     const { c, slotMap } = await setup();
-    await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, apartment: ' Prestige Lakeside ', qty_1: '1' }));
+    await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, apartment: ' Prestige Lakeside, Whitefield ', qty_1: '1' }));
+    expect((await db.select().from(orders)).map((o) => o.address.apartment)).toEqual(['Prestige Lakeside, Whitefield']);
+    wa.sent.length = 0;
     await onOrderFlowSubmit(deps, tenant, c, submit(c, slotMap, { ...form, apartment: '  ', qty_1: '1' }));
-    const rows = await db.select().from(orders);
-    expect(rows.map((o) => o.address.apartment)).toEqual(['Prestige Lakeside', undefined]);
+    expect(text(0)).toBe(tenant.copy.invalidAddress());
+    expect(await orderCount()).toBe(1);
   });
 
   it('all-zero quantities -> noItems, no order', async () => {

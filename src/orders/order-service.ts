@@ -62,10 +62,11 @@ export function parseOrderSubmission(
   const line1 = str(response.line1);
   const landmark = str(response.landmark);
   const apartment = str(response.apartment);
-  if (!name || !line1 || name.length > MAX_NAME || line1.length > MAX_LINE1 || landmark.length > MAX_LANDMARK || apartment.length > MAX_APARTMENT) {
+  // Backlog #40: flat no. (line1) and apartment + area are both required.
+  if (!name || !line1 || !apartment || name.length > MAX_NAME || line1.length > MAX_LINE1 || landmark.length > MAX_LANDMARK || apartment.length > MAX_APARTMENT) {
     return { error: 'invalid_address' };
   }
-  return { lines, address: { name, line1, ...(apartment ? { apartment } : {}), ...(landmark ? { landmark } : {}), pincode }, phone: str(response.phone) };
+  return { lines, address: { name, line1, apartment, ...(landmark ? { landmark } : {}), pincode }, phone: str(response.phone) };
 }
 
 export interface CreateOrderInput {

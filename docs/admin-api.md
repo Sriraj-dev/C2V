@@ -63,7 +63,8 @@ type PaymentStatus = 'created' | 'paid' | 'failed' | 'expired' | 'refunded' | 'c
 type SubscriptionStatus = 'pending_authorization' | 'active' | 'cancelled' | 'authorization_failed';
 
 type Address = { name: string; line1: string; apartment?: string; landmark?: string; pincode: string; phone?: string };
-// apartment (backlog #40): optional "Apartment / building" from the form; only on orders/subscriptions placed after 2026-12-05.
+// Backlog #40: the form asks "Flat / house no." (line1) and "Apartment, area" (apartment), both required, then an optional
+// landmark. Older orders have the whole address in line1 and no apartment.
 type GeoLocation = { lat: number; lng: number };
 
 interface OrderView {

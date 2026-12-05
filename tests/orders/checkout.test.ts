@@ -42,7 +42,7 @@ function submit(customer: Customer, slotMap: Record<string, string>, response: R
     raw: {},
   } as Submit;
 }
-const form = { name: 'Asha', line1: '12 MG Rd', landmark: '', pincode: '560035' };
+const form = { name: 'Asha', line1: '12', apartment: 'MG Rd', landmark: '', pincode: '560035' };
 const msgs = () => wa.sent.map((s) => s.message as any);
 
 async function setup(customerOverrides: Partial<typeof customers.$inferInsert> = {}) {

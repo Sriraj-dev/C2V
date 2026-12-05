@@ -20,16 +20,18 @@ describe('parseOrderSubmission', () => {
     const p = await seedProduct(db, 'test');
     const q = await seedProduct(db, 'test');
     const r = parseOrderSubmission(
-      { qty_1: '2', qty_2: '11', qty_3: '5', qty_4: '1.5', qty_5: -1, name: ' A ', line1: ' L ', landmark: ' ', pincode: '560 034' },
+      { qty_1: '2', qty_2: '11', qty_3: '5', qty_4: '1.5', qty_5: -1, name: ' A ', line1: ' L ', apartment: ' Ap ', landmark: ' ', pincode: '560 034' },
       { '1': p.id, '2': q.id, '3': p.id },
       [p, q],
     );
     expect('lines' in r && r.lines.map((l) => [l.product.id, l.quantity])).toEqual([[p.id, 7]]);
-    expect('address' in r && r.address).toEqual({ name: 'A', line1: 'L', pincode: '560034' });
+    expect('address' in r && r.address).toEqual({ name: 'A', line1: 'L', apartment: 'Ap', pincode: '560034' });
   });
   it('flags empty name/address', async () => {
     const p = await seedProduct(db, 'test');
-    expect(parseOrderSubmission({ qty_1: '1', name: ' ', line1: 'x', pincode: '560034' }, { '1': p.id }, [p])).toEqual({ error: 'invalid_address' });
+    expect(parseOrderSubmission({ qty_1: '1', name: ' ', line1: 'x', apartment: 'y', pincode: '560034' }, { '1': p.id }, [p])).toEqual({ error: 'invalid_address' });
+    // Backlog #40: apartment + area is required (an old form without the field counts as missing).
+    expect(parseOrderSubmission({ qty_1: '1', name: 'A', line1: 'x', pincode: '560034' }, { '1': p.id }, [p])).toEqual({ error: 'invalid_address' });
   });
 });
 

@@ -59,7 +59,7 @@ async function placeOrder() {
   const msg = {
     kind: 'flow_submit',
     flowToken: encodeOrderFlowToken(c.id, { '1': p.id }),
-    response: { name: 'Asha', line1: '12 MG Rd', pincode: '560035', qty_1: '2' },
+    response: { name: 'Asha', line1: '12', apartment: 'MG Rd', pincode: '560035', qty_1: '2' },
     phoneNumberId: 'p',
     waMessageId: 'w',
     timestamp: 0,

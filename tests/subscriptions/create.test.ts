@@ -40,7 +40,7 @@ const submit = (c: Customer, slotMap: Record<string, string>, response: Record<s
   from: { waId: c.waId, bsuid: c.bsuid, profileName: null },
   raw: {},
 });
-const form = { name: 'Asha', line1: '12 MG Rd', landmark: '', pincode: '560035', frequency: 'biweekly', email: ' asha@example.com ' };
+const form = { name: 'Asha', line1: '12', apartment: 'MG Rd', landmark: '', pincode: '560035', frequency: 'biweekly', email: ' asha@example.com ' };
 const text = (i = 0) => (wa.sent[i]!.message as any).text?.body as string;
 const subCount = async () => (await db.select().from(subscriptions)).length;
 
