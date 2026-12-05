@@ -1,0 +1,17 @@
+# Files never uploaded to Cloud Build (gcloud run deploy --source). Keep in step with .dockerignore.
+.gcloudignore
+.git
+.gitignore
+node_modules
+dist
+coverage
+.env*
+.mcp.json
+.superpowers
+.claude
+.agents
+tests
+docs
+*.md
+skills-lock.json
+.DS_Store

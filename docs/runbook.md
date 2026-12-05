@@ -52,7 +52,8 @@ All commands assume `gcloud config set project <PROJECT_ID>`.
      --member="serviceAccount:<PROJECT_NUMBER>-compute@developer.gserviceaccount.com" \
      --role="roles/secretmanager.secretAccessor"
    ```
-4. First deploy only (Cloud Build uses the repo `Dockerfile`):
+4. First deploy only (Cloud Build uses the repo `Dockerfile`; `.gcloudignore` keeps `.env*`, `*.md` notes and `.mcp.json`
+   out of the source upload, check with `gcloud meta list-files-for-upload`):
    ```
    gcloud run deploy c2v-bot --source . --region asia-south1 \
      --allow-unauthenticated --min-instances 0 --max-instances 2 \
