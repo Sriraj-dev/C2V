@@ -22,7 +22,7 @@ ships them.
    suffix, `PATCH /admin/settings { subscriptionDiscountPercent }`. Help text: "Subscribers pay this much less per
    pack. Shown in the subscribe form and the WhatsApp menu. 0 = no discount." Subscription detail items already
    come back at the discounted price.
-6. **Pick up from store (backlog #38).** Contract: admin-api §10a and the OrderView `pickup` / nullable `pincode`.
+6. **Done 2026-12-05 (e1dd0ac, cfea953).** **Pick up from store (backlog #38).** Contract: admin-api §10a and the OrderView `pickup` / nullable `pincode`.
    - Settings (or its own small page): **Pickup points** list with add / edit / delete (name max 30, description
      max 100, optional Google Maps link). Show `hasPin: false` as the hint in §10a. Max 10 (422
      `too_many_pickup_points`). Explain: "Customers see a 'Pick up from store' tick box in the order form when you
