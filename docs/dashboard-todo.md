@@ -22,7 +22,7 @@ ships them.
    suffix, `PATCH /admin/settings { subscriptionDiscountPercent }`. Help text: "Subscribers pay this much less per
    pack. Shown in the subscribe form and the WhatsApp menu. 0 = no discount." Subscription detail items already
    come back at the discounted price.
-7. **Product pictures (backlog #42).** Contract: admin-api §6 (`Product.hasImage`, `/admin/products/:id/image`).
+7. **Done 2026-12-06 (c0036b2).** **Product pictures (backlog #42).** Contract: admin-api §6 (`Product.hasImage`, `/admin/products/:id/image`).
    - Products page: per product, a small square thumbnail (from `GET /admin/products/:id/image` when `hasImage`)
      with **Upload picture** / **Change** / **Remove**, like the order form banner upload (raw file body, 10 MB max,
      422 `invalid_image` shows its message).
