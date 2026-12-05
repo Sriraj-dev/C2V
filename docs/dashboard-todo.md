@@ -17,13 +17,6 @@ Not wanted (user, 2026-12-04/05): no new "customer not notified" warnings, and n
 subscription pages (they already show the customer's typed address). The existing not-notified toast on Delivered
 stays as it is.
 
-2. **Dry-test batch (2026-12-05), being built:** Active tab sort by Deliver by / Status + Type column, and
-   subscription orders in `payment_pending` now come in `GET /admin/orders/active` (show as "Payment pending");
-   History default filter Delivered + Cancelled with a "Delivered on" column; Orders as the default page; status
-   filters (All / Active / Inactive, browser-side, default All) on Partners, Products, Pincodes; button-style
-   Map / Customer / Chat on the order page; Subscriptions under Orders in the sidebar; Analytics "coming soon" page.
-   Products: the API now keeps sort orders unique (no UI change needed).
-
 ## Coming later (API not built yet)
 
 - **Human takeover** (after release): a "Pause bot" toggle in the Chats screen. Planned API:
@@ -39,3 +32,8 @@ the bot on `feat/pre-release` before release):
 - Delivery window setting (#26) · 071e3c3
 - "Deliver by" labels everywhere except the order filters; optional pincode planning day (#26) · e2bc8a7
 - Subscriptions list / detail / cancel with `nextOrderDate` and `orderDate` (#26) · db39791
+- Dry-test batch (2026-12-05): Active sort by Deliver by / Status + Type column, subscription "Payment pending"
+  orders in Active (kept off the Deliveries board until paid) · 1931c58, be8502e; History default Delivered +
+  Cancelled with "Delivered on" · 1931c58; Orders is the home page, Deliveries moved to `/deliveries` · edc6a7d;
+  status filters on Partners / Products / Pincodes · a5cf57f; button-style Map / Customer / Chat · 6c2bc62;
+  sidebar (Subscriptions under Orders) and Analytics "coming soon" · a79bf57
