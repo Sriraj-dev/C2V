@@ -49,10 +49,11 @@ const body = (name: string) =>
   (allTemplates().find((t) => t.name === name)!.components.find((c) => c.type === 'BODY') as { text: string; example: { body_text: string[][] } });
 
 describe('template wording (spec §11)', () => {
-  it('has the six templates, each with a header and the farm footer', () => {
+  it('has the seven templates, each with a header and the farm footer', () => {
     const all = allTemplates();
     expect(all.map((t) => `${t.name}/${t.language}`).sort()).toEqual([
       'order_delivered/en',
+      'order_refunded/en',
       'out_for_delivery_template/en_US',
       'subscription_charge_failed/en',
       'subscription_order_confirmed/en',
@@ -89,6 +90,9 @@ describe('template wording (spec §11)', () => {
     );
     expect(body('order_delivered').text).toBe(
       "✅ Your order *{{1}}* has been delivered.\n\nEnjoy your fresh eggs! If anything isn't right, tap *Help* in the menu.",
+    );
+    expect(body('order_refunded').text).toBe(
+      'Your order *{{1}}* has been refunded.\n\n💰 *₹{{2}}* will reach your original payment method within *5–7 working days*.\n\nIf you have any questions, tap *Help* in the menu.',
     );
   });
 });

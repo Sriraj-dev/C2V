@@ -123,6 +123,12 @@ Grouped by when they are needed (user, 2026-12-03).
     the Vercel URL). Then point every webhook at the new server: the WhatsApp number's webhook (number level only,
     never the C2V app's webhook), and the Cashfree production webhooks for payments and for subscriptions. Then set
     the slash menu and icebreakers on the real number (`pnpm conversational:set`) and run the smoke test (runbook §7).
+33. **Refund message to the customer (user, 2026-12-05).** When the vendor refunds an order, send the utility
+    template `order_refunded` (submitted 2026-12-05, in review): HEADER "Refund processed" · BODY "Your order
+    *{{1}}* has been refunded. 💰 *₹{{2}}* will reach your original payment method within *5–7 working days*. If you
+    have any questions, tap *Help* in the menu." · FOOTER "Organic Nutri Farm". 5–7 working days is Cashfree's
+    standard refund time. Not built yet: wire it into `refundOrder` (one-time orders only), after the refund
+    succeeds, best effort like the other status templates, and not for `already_refunded`.
 
 ### 9b. After release
 

@@ -15,6 +15,9 @@ export const DELIVERED_TEMPLATE_LANG = 'en';
 /** Out-for-delivery notification (backlog #17): {{1}} order code. */
 export const OUT_FOR_DELIVERY_TEMPLATE = 'out_for_delivery_template';
 export const OUT_FOR_DELIVERY_TEMPLATE_LANG = 'en_US';
+/** Refund notification (backlog #33; submitted 2026-12-05, not sent yet): {{1}} order code, {{2}} amount in rupees. */
+export const REFUNDED_TEMPLATE = 'order_refunded';
+export const REFUNDED_TEMPLATE_LANG = 'en';
 
 export interface TemplateDef {
   name: string;
@@ -89,8 +92,22 @@ export function orderStatusTemplates(): TemplateDef[] {
   ];
 }
 
+/** Refund template. 5–7 working days is Cashfree's standard refund time to the original payment method. */
+export function refundTemplates(): TemplateDef[] {
+  return [
+    def(REFUNDED_TEMPLATE, REFUNDED_TEMPLATE_LANG, [
+      header('Refund processed'),
+      bodyOf(
+        'Your order *{{1}}* has been refunded.\n\n💰 *₹{{2}}* will reach your original payment method within *5–7 working days*.\n\nIf you have any questions, tap *Help* in the menu.',
+        ['NF-7K3QX9', '270'],
+      ),
+      FOOTER,
+    ]),
+  ];
+}
+
 export function allTemplates(): TemplateDef[] {
-  return [...subscriptionTemplates(), ...orderStatusTemplates()];
+  return [...subscriptionTemplates(), ...orderStatusTemplates(), ...refundTemplates()];
 }
 
 type Component = { type?: string; text?: string; buttons?: { text?: string }[] };
